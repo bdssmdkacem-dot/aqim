@@ -77,7 +77,7 @@ Claude منفصلًا، **احتفظ به بأمان ولا تشاركه مع أ
 
 سياسة خصوصية كاملة (عربي/إنجليزي) جاهزة فـ `docs/index.html` — تغطي كل
 ما يجمعه التطبيق فعليًا: الموقع (لحساب أوقات الصلاة وأقرب مسجد)، معرّف
-الإعلانات (AdMob)، وبيانات الإعلانات (Google AdMob). لا حساب، لا اسم،
+الإعلانات وبيانات استخدامها عبر Google AdMob. لا حساب، لا اسم،
 لا بريد يُجمَع من طرف التطبيق.
 
 ### استضافتها مجانًا عبر GitHub Pages (دقيقتين)
@@ -122,7 +122,7 @@ lib/
   services/mosque_service.dart        # أقرب المساجد (Overpass/OpenStreetMap)
   services/geocoding_service.dart     # اسم المدينة من الإحداثيات (Nominatim)
   services/offline_prayer_times_service.dart # حساب الأوقات محليًا (بلا حزمة خارجية)
-    utils/hijri_date.dart                # تحويل ميلادي→هجري (خوارزمية جدولية، بلا حزمة)
+  utils/hijri_date.dart                # تحويل ميلادي→هجري (خوارزمية جدولية، بلا حزمة)
   utils/gregorian_arabic.dart          # تنسيق التاريخ الميلادي بأسماء عربية
   services/notification_service.dart  # تذكيرات قبل/بعد كل صلاة + ملخص أسبوعي
   services/battery_service.dart       # فحص/طلب استثناء توفير البطارية

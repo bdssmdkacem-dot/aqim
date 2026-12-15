@@ -9,7 +9,6 @@ import '../services/notification_service.dart';
 import '../services/notification_inbox_service.dart';
 import '../services/offline_prayer_times_service.dart';
 import '../services/prayer_times_service.dart';
-import '../services/purchase_service.dart';
 import '../services/review_service.dart';
 
 const List<Prayer> _allPrayers = [
@@ -44,7 +43,6 @@ class AppState extends ChangeNotifier {
   int beforeMinutes = 10;
   int afterMinutes = 20;
   bool adhanEnabled = true;
-  bool adsRemoved = false;
   bool batteryPromptShown = false;
   String? cityName;
   String? notificationIssue;
@@ -323,7 +321,6 @@ class AppState extends ChangeNotifier {
     beforeMinutes = _prefs.getInt('before_minutes') ?? 10;
     afterMinutes = _prefs.getInt('after_minutes') ?? 20;
     adhanEnabled = _prefs.getBool('adhan_enabled') ?? true;
-    adsRemoved = _prefs.getBool('ads_removed') ?? false;
     batteryPromptShown = _prefs.getBool('battery_prompt_shown') ?? false;
     final savedTally = _prefs.getStringList('miss_tally');
     if (savedTally != null) {
@@ -346,7 +343,6 @@ class AppState extends ChangeNotifier {
     _startClock();
     notifyListeners();
     unawaited(loadPrayerTimes());
-    unawaited(PurchaseService.instance.init(onAdsRemoved: _markAdsRemoved));
     if (onboardingComplete)
       unawaited(
           ReviewService.instance.maybeRequestReview(currentWeek: currentWeek));
@@ -366,18 +362,6 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     });
   }
-
-  void _markAdsRemoved() {
-    adsRemoved = true;
-    _prefs.setBool('ads_removed', true);
-    notifyListeners();
-  }
-
-  Future<void> buyRemoveAds() => PurchaseService.instance.buyRemoveAds();
-  Future<void> restorePurchases() =>
-      PurchaseService.instance.restorePurchases();
-  String get removeAdsPriceLabel =>
-      PurchaseService.instance.removeAdsProduct?.price ?? '\$19';
 
   String get _todayKey {
     final now = DateTime.now();

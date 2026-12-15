@@ -243,7 +243,7 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
               const SizedBox(height: 12),
               const _AqimBrandCard(),
             ])),
-        if (!state.adsRemoved) const AppBannerAd(),
+        const AppBannerAd(),
       ])),
     );
   }

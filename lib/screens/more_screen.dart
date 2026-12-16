@@ -61,13 +61,11 @@ class _MoreScreenState extends State<MoreScreen> {
             _MenuTile(
                 icon: Icons.bar_chart_rounded,
                 title: 'التقرير الأسبوعي',
-                onTap: () {
-                  final ready = AppInterstitialAd.showIfReady();
+                onTap: () => AppInterstitialAd.showThen(() {
                   debugPrint('AQIM_WEEKLY_REPORT_CLICK');
-                  debugPrint('AQIM_WEEKLY_REPORT_AD_READY=$ready');
                   Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => const WeekReportScreen()));
-                }),
+                })),
             _MenuTile(
                 icon: Icons.headphones_rounded,
                 title: 'الاستماع إلى القرآن',

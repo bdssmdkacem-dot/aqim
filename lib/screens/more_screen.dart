@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import 'nearby_mosques_screen.dart';
 import 'prayer_guide_screen.dart';
 import 'qibla_screen.dart';
+import 'qada_prayer_screen.dart';
 import 'quran_audio_screen.dart';
 import 'week_report_screen.dart';
 
@@ -47,6 +48,12 @@ class _MoreScreenState extends State<MoreScreen> {
                 subtitle: 'بوصلة حية',
                 onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const QiblaScreen()))),
+            _MenuTile(
+                icon: Icons.checklist_rounded,
+                title: 'قضاء الصلوات',
+                subtitle: 'تسجيل المتبقي ومتابعة الإنجاز',
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const QadaPrayerScreen()))),
             _MenuTile(
                 icon: Icons.menu_book_rounded,
                 title: 'كيف أقيم صلاتي؟',

@@ -20,7 +20,7 @@ class QadaPrayerProgress {
   final int total;
   final int completed;
   const QadaPrayerProgress({this.total = 0, this.completed = 0});
-  int get remaining => (total - completed).clamp(0, total);
+  int get remaining => (total - completed).clamp(0, total).toInt();
   double get fraction => total == 0 ? 0 : completed / total;
 }
 
@@ -62,7 +62,7 @@ class QadaPrayerTracker {
       for (final prayer in QadaPrayer.values) {
         final item = rawPrayers is Map ? rawPrayers[prayer.name] : null;
         final total = item is Map ? _safeCount(item['total']) : 0;
-        final completed = item is Map ? _safeCount(item['completed']).clamp(0, total) : 0;
+        final completed = item is Map ? _safeCount(item['completed']).clamp(0, total).toInt() : 0;
         prayers[prayer] = QadaPrayerProgress(total: total, completed: completed);
       }
       final rawEvents = decoded['events'];
@@ -78,7 +78,6 @@ class QadaPrayerTracker {
           }
         }
       }
-      events.sort((a, b) => b.completedAt.compareTo(a.completedAt));
       return QadaSnapshot(prayers: prayers, events: events.take(100).toList());
     } catch (_) {
       return QadaSnapshot.empty();
@@ -118,7 +117,7 @@ class QadaPrayerTracker {
     final updated = Map<QadaPrayer, QadaPrayerProgress>.from(snapshot.prayers)
       ..[prayer] = QadaPrayerProgress(
         total: current.total,
-        completed: (current.completed - 1).clamp(0, current.total),
+        completed: (current.completed - 1).clamp(0, current.total).toInt(),
       );
     final events = List<QadaEvent>.from(snapshot.events)..removeAt(index);
     return _save(QadaSnapshot(prayers: updated, events: events));
@@ -141,8 +140,8 @@ class QadaPrayerTracker {
   }
 
   static int _safeCount(dynamic value) {
-    if (value is int) return value.clamp(0, 1000000);
-    if (value is num && value.isFinite) return value.toInt().clamp(0, 1000000);
+    if (value is int) return value.clamp(0, 1000000).toInt();
+    if (value is num && value.isFinite) return value.toInt().clamp(0, 1000000).toInt();
     return 0;
   }
 }

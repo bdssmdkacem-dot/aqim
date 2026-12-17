@@ -268,6 +268,36 @@ class QuranService {
     );
   }
 
+  /// Resolves a verse by its riwaya reference, independent of the
+  /// currently displayed page numbering or layout source.
+  Future<QuranVerse> fetchVerse(
+    int surahNumber,
+    int ayahNumber, {
+    QuranRiwaya riwaya = QuranRiwaya.hafs,
+  }) async {
+    if (surahNumber < 1 || surahNumber > 114 || ayahNumber < 1) {
+      throw ArgumentError('Invalid Quran reference: $surahNumber:$ayahNumber');
+    }
+    if (riwaya == QuranRiwaya.warsh) {
+      await _ensureWarshLoaded();
+      for (final verses in _warshByPage.values) {
+        final match = verses.where((verse) =>
+            verse.surahNumber == surahNumber &&
+            verse.numberInSurah == ayahNumber).firstOrNull;
+        if (match != null) return match;
+      }
+      throw StateError('Warsh verse not found: $surahNumber:$ayahNumber');
+    }
+
+    await _ensureHafsLoaded();
+    final ayahs = _metadata.getSurah(surahNumber).verses;
+    final ayah = ayahs.where((item) => item.id == ayahNumber).firstOrNull;
+    if (ayah == null) {
+      throw StateError('Hafs verse not found: $surahNumber:$ayahNumber');
+    }
+    return _mapHafsAyah(ayah);
+  }
+
   Future<List<QuranSurah>> fetchSurahs({
     QuranRiwaya riwaya = QuranRiwaya.hafs,
   }) async {

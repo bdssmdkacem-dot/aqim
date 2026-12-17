@@ -281,21 +281,22 @@ class QuranService {
     if (riwaya == QuranRiwaya.warsh) {
       await _ensureWarshLoaded();
       for (final verses in _warshByPage.values) {
-        final match = verses.where((verse) =>
-            verse.surahNumber == surahNumber &&
-            verse.numberInSurah == ayahNumber).firstOrNull;
-        if (match != null) return match;
+        for (final verse in verses) {
+          if (verse.surahNumber == surahNumber &&
+              verse.numberInSurah == ayahNumber) {
+            return verse;
+          }
+        }
       }
       throw StateError('Warsh verse not found: $surahNumber:$ayahNumber');
     }
 
     await _ensureHafsLoaded();
     final ayahs = _metadata.getSurah(surahNumber).verses;
-    final ayah = ayahs.where((item) => item.id == ayahNumber).firstOrNull;
-    if (ayah == null) {
-      throw StateError('Hafs verse not found: $surahNumber:$ayahNumber');
+    for (final ayah in ayahs) {
+      if (ayah.id == ayahNumber) return _mapHafsAyah(ayah);
     }
-    return _mapHafsAyah(ayah);
+    throw StateError('Hafs verse not found: $surahNumber:$ayahNumber');
   }
 
   Future<List<QuranSurah>> fetchSurahs({

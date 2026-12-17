@@ -249,7 +249,7 @@ class _QadaRemainingDialog extends StatefulWidget {
   final int completed;
 
   @override
-  State<_QadaTotalDialog> createState() => _QadaTotalDialogState();
+  State<_QadaRemainingDialog> createState() => _QadaRemainingDialogState();
 }
 
 class _QadaRemainingDialogState extends State<_QadaRemainingDialog> {

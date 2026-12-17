@@ -43,48 +43,15 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
 
   Future<void> _editTotal(QadaPrayer prayer) async {
     final current = _snapshot.prayers[prayer]!;
-    final controller = TextEditingController(text: current.total.toString());
-    final formKey = GlobalKey<FormState>();
     final value = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceDark,
-        title: Text('عدد صلوات ${prayer.arabicName} الفائتة'),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            controller: controller,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(
-              labelText: 'إجمالي الصلوات الفائتة',
-              helperText: 'أدخل العدد الإجمالي، بما فيه ما قضيته سابقاً.',
-            ),
-            validator: (text) {
-              final count = int.tryParse(text?.trim() ?? '');
-              if (count == null || count < current.completed || count > 1000000) {
-                return 'أدخل عدداً من ${current.completed} إلى 1000000';
-              }
-              return null;
-            },
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(dialogContext, int.parse(controller.text.trim()));
-              }
-            },
-            child: const Text('حفظ'),
-          ),
-        ],
+      builder: (_) => _QadaTotalDialog(
+        prayer: prayer,
+        currentTotal: current.total,
+        completed: current.completed,
       ),
     );
-    controller.dispose();
-    if (value == null || _tracker == null) return;
+    if (!mounted || value == null || _tracker == null) return;
     await _run(() => _tracker!.setTotal(prayer, value));
   }
 
@@ -268,3 +235,83 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
     );
   }
 }
+class _QadaTotalDialog extends StatefulWidget {
+  const _QadaTotalDialog({
+    required this.prayer,
+    required this.currentTotal,
+    required this.completed,
+  });
+
+  final QadaPrayer prayer;
+  final int currentTotal;
+  final int completed;
+
+  @override
+  State<_QadaTotalDialog> createState() => _QadaTotalDialogState();
+}
+
+class _QadaTotalDialogState extends State<_QadaTotalDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(
+      text: widget.currentTotal.toString(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+    final total = int.parse(_controller.text.trim());
+    Navigator.of(context).pop(total);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.surfaceDark,
+      title: Text('عدد صلوات ${widget.prayer.arabicName} الفائتة'),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          textDirection: TextDirection.ltr,
+          decoration: const InputDecoration(
+            labelText: 'إجمالي الصلوات الفائتة',
+            helperText: 'أدخل العدد الإجمالي، بما فيه ما قضيته سابقاً.',
+          ),
+          validator: (text) {
+            final count = int.tryParse(text?.trim() ?? '');
+            if (count == null ||
+                count < widget.completed ||
+                count > 1000000) {
+              return 'أدخل عدداً من ${widget.completed} إلى 1000000';
+            }
+            return null;
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: _save,
+          child: const Text('حفظ'),
+        ),
+      ],
+    );
+  }
+}
+

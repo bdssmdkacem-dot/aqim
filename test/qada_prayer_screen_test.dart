@@ -85,4 +85,61 @@ void main() {
     expect(find.text('آخر ما سجلته'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('configures a gentle daily plan and shows an estimated finish time',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: QadaPrayerScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('تعديل العدد').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '6');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('إعداد خطة مرنة'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '2');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ الخطة'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('هدفك: 2 صلوات قضاء يومياً'), findsOneWidget);
+    expect(find.text('وفق هدفك الحالي، تحتاج إلى نحو 3 يوماً.'), findsOneWidget);
+    expect(find.text('لا تُرسل هذه الخطة إشعارات. إنجازك يُحتسب من تسجيلات القضاء داخل أقم فقط.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('allows pausing and resuming the daily plan without losing it',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: QadaPrayerScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('إعداد خطة مرنة'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '3');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ الخطة'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('إيقاف مؤقت'));
+    await tester.pumpAndSettle();
+    expect(find.text('متوقفة مؤقتاً'), findsOneWidget);
+    expect(find.text('الخطة متوقفة مؤقتاً. تقدمك محفوظ ويمكنك استئنافها متى أردت.'), findsOneWidget);
+
+    await tester.tap(find.text('استئناف الخطة'));
+    await tester.pumpAndSettle();
+    expect(find.text('نشطة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }

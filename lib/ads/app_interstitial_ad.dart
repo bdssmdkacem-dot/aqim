@@ -3,41 +3,78 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import 'ad_consent_manager.dart';
 import 'ad_ids.dart';
 
 /// Interstitial manager used only for explicit non-worship actions.
 ///
-/// AQIM preloads in the background, retries failed loads with a short
-/// backoff, and immediately starts preparing the next ad after dismissal.
-/// There is intentionally no artificial 10-minute cooldown.
+/// Ads are requested only after UMP confirms that requests are permitted.
+/// Existing placements and navigation behavior remain unchanged.
 class AppInterstitialAd {
   static InterstitialAd? _ad;
   static bool _loading = false;
   static Timer? _retryTimer;
+  static bool _consentListenerAttached = false;
+  static int _loadGeneration = 0;
+
+  static void _attachConsentListener() {
+    if (_consentListenerAttached) return;
+    _consentListenerAttached = true;
+    AdConsentManager.instance.canRequestAdsNotifier.addListener(() {
+      if (AdConsentManager.instance.canRequestAdsNotifier.value) {
+        preload();
+      } else {
+        dispose();
+      }
+    });
+  }
 
   static void preload() {
+    _attachConsentListener();
     if (_ad != null || _loading) return;
     _retryTimer?.cancel();
     _retryTimer = null;
     _loading = true;
+    final generation = ++_loadGeneration;
 
+    AdConsentManager.instance.canRequestAdsNow().then((allowed) {
+      if (generation != _loadGeneration) return;
+      if (!allowed ||
+          !AdConsentManager.instance.canRequestAdsNotifier.value) {
+        _loading = false;
+        return;
+      }
+      _load(generation);
+    }).catchError((Object error) {
+      if (generation != _loadGeneration) return;
+      _loading = false;
+      debugPrint('AQIM_AD_CONSENT_GATE_FAILED error=$error');
+    });
+  }
+
+  static void _load(int generation) {
     InterstitialAd.load(
       adUnitId: AdIds.interstitialAdUnitId,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
+          if (generation != _loadGeneration ||
+              !AdConsentManager.instance.canRequestAdsNotifier.value) {
+            ad.dispose();
+            return;
+          }
           _loading = false;
           _ad = ad;
           debugPrint('AQIM_AD_INTERSTITIAL_LOADED');
           ad.fullScreenContentCallback = FullScreenContentCallback(
-            onAdDismissedFullScreenContent: (ad) {
-              ad.dispose();
+            onAdDismissedFullScreenContent: (shownAd) {
+              shownAd.dispose();
               _ad = null;
               preload();
             },
-            onAdFailedToShowFullScreenContent: (ad, error) {
+            onAdFailedToShowFullScreenContent: (shownAd, error) {
               debugPrint('AQIM_AD_INTERSTITIAL_FAILED error=$error');
-              ad.dispose();
+              shownAd.dispose();
               _ad = null;
               _scheduleRetry();
             },
@@ -47,6 +84,7 @@ class AppInterstitialAd {
           );
         },
         onAdFailedToLoad: (error) {
+          if (generation != _loadGeneration) return;
           _loading = false;
           _ad = null;
           debugPrint('AQIM_AD_INTERSTITIAL_FAILED error=$error');
@@ -75,9 +113,6 @@ class AppInterstitialAd {
     }
 
     _ad = null;
-    // Start preparing the following interstitial before showing this one.
-    // This keeps explicit actions such as Weekly Report and Qibla equally
-    // fast on their next use without changing navigation behavior.
     preload();
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (shownAd) {
@@ -109,6 +144,7 @@ class AppInterstitialAd {
   }
 
   static void dispose() {
+    _loadGeneration++;
     _retryTimer?.cancel();
     _retryTimer = null;
     _ad?.dispose();

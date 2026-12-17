@@ -103,7 +103,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
               const SizedBox(height: 18),
               Text('رصيد القضاء المتبقي منذ بدء وجوب الصلاة', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 6),
-              const Text('سجّل هنا جميع الصلوات التي فاتتك عبر السنوات ولم تقضها بعد، لا صلوات اليوم وحده. أدخل الرصيد المتبقي لكل فرض بعد طرح ما سبق أن قضيته.', style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.6)),
+              const Text('سجّل هنا جميع الصلوات التي فاتتك عبر السنوات ولم تقضها بعد، لا صلوات اليوم وحده. أدخل الرصيد المتبقي لكل فرض بعد طرح ما سبق أن قضيته قبل استخدام أقم. ويحسب التطبيق ما تسجله من قضاء بعد ذلك.', style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.6)),
               const SizedBox(height: 10),
               for (final prayer in QadaPrayer.values) ...[
                 _prayerCard(prayer),
@@ -158,7 +158,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
           ),
           const SizedBox(height: 12),
           Row(children: [
-            _metric('تم قضاؤها', _snapshot.completed),
+            _metric('سجّلت قضاءها داخل أقم', _snapshot.completed),
             const Spacer(),
             _metric('متبقية', _snapshot.remaining),
             const Spacer(),

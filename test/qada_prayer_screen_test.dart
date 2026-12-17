@@ -1,0 +1,61 @@
+import 'package:aqim/screens/qada_prayer_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('renders all five prayers and keeps the screen usable on a narrow phone',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: QadaPrayerScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('قضاء الصلوات'), findsOneWidget);
+    expect(find.text('صلاة الفجر'), findsOneWidget);
+    expect(find.text('صلاة الظهر'), findsOneWidget);
+    expect(find.text('صلاة العصر'), findsOneWidget);
+    expect(find.text('صلاة المغرب'), findsOneWidget);
+    expect(find.text('صلاة العشاء'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('saves a missed-prayer total and records a completed qada prayer',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: QadaPrayerScreen()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('تعديل العدد').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '2');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 متبقية'), findsOneWidget);
+    await tester.tap(find.text('قضيت صلاة').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 متبقية'), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('آخر ما سجلته'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

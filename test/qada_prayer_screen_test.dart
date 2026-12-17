@@ -27,6 +27,11 @@ void main() {
     expect(find.text('صلاة الظهر'), findsOneWidget);
     expect(find.text('صلاة العصر'), findsOneWidget);
     expect(find.text('صلاة المغرب'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('صلاة العشاء'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('صلاة العشاء'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

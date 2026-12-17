@@ -3,15 +3,16 @@
 This checklist applies to the final signed release candidate. Automated success alone does not authorize publication.
 
 ## Automated checks
-- [ ] Dart formatting verification
-- [ ] Flutter analyze
-- [ ] Full Flutter test suite, including qada lifetime-balance and daily-plan tests
-- [ ] Quran SVG parser and asset-integrity checks
-- [ ] Android release AAB build
-- [ ] AAB signing certificate matches the established release certificate
-- [ ] Android release APK build
-- [ ] Release artifacts are downloadable and their sizes recorded
-- [ ] Confirm R8 mapping is present and review Play Console DEX-obfuscation/Vitals after rollout
+- [x] Dart formatting verification
+- [x] Flutter analyze
+- [x] Full Flutter test suite, including qada lifetime-balance and daily-plan tests
+- [x] Quran SVG parser and asset-integrity checks
+- [x] Android release AAB build
+- [x] AAB signing certificate matches the established release certificate
+- [x] Android release APK build
+- [x] Release artifacts are downloadable and their sizes recorded
+- [x] Confirm R8 mapping is present in the release AAB
+- [ ] Review Play Console DEX-obfuscation/Vitals after rollout
 
 ## Prayer and Adhan
 - [ ] Compare prayer times in Morocco and a non-Morocco timezone, online and offline

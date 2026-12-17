@@ -23,11 +23,25 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('قضاء الصلوات'), findsOneWidget);
-    expect(find.text('صلاة الفجر'), findsOneWidget);
-    expect(find.text('صلاة الظهر'), findsOneWidget);
-    expect(find.text('صلاة العصر'), findsOneWidget);
-    expect(find.text('صلاة المغرب'), findsOneWidget);
-    expect(find.text('صلاة العشاء'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('صلاة الفجر'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    for (final prayerName in [
+      'صلاة الفجر',
+      'صلاة الظهر',
+      'صلاة العصر',
+      'صلاة المغرب',
+      'صلاة العشاء',
+    ]) {
+      await tester.scrollUntilVisible(
+        find.text(prayerName),
+        260,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(prayerName), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -45,19 +59,123 @@ void main() {
 
     expect(find.textContaining('جميع الصلوات التي فاتتك عبر السنوات'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('صلاة الفجر'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('تعديل العدد').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '2');
     await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
     await tester.pumpAndSettle();
+    // Allow the dialog route to finish its exit transition and the async
+    // SharedPreferences write to complete before scrolling the parent list.
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListView), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('2 متبقية'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('2 متبقية'), findsOneWidget);
     await tester.tap(find.text('قضيت صلاة').first);
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('1 متبقية'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('1 متبقية'), findsOneWidget);
     expect(find.text('1 / 2'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('آخر ما سجلته'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('آخر ما سجلته'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('configures a gentle daily plan and shows an estimated finish time',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: QadaPrayerScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('صلاة الفجر'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('تعديل العدد').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '6');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('إعداد خطة مرنة'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '2');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ الخطة'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('هدفك: 2 صلوات قضاء يومياً'), findsOneWidget);
+    expect(find.text('المدة التقديرية: 3 أيام وفق هدفك الحالي.'), findsOneWidget);
+    expect(find.text('لا تُرسل هذه الخطة إشعارات. إنجازك يُحتسب من تسجيلات القضاء داخل أقم فقط.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('allows pausing and resuming the daily plan without losing it',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: QadaPrayerScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('صلاة الفجر'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('تعديل العدد').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '3');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('إعداد خطة مرنة'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '3');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ الخطة'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('إيقاف مؤقت'));
+    await tester.pumpAndSettle();
+    expect(find.text('متوقفة مؤقتاً'), findsOneWidget);
+    expect(find.text('الخطة متوقفة مؤقتاً. تقدمك محفوظ ويمكنك استئنافها متى أردت.'), findsOneWidget);
+
+    await tester.tap(find.text('استئناف الخطة'));
+    await tester.pumpAndSettle();
+    expect(find.text('نشطة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }

@@ -6,6 +6,7 @@ import 'package:audioplayers/audioplayers.dart';
 import '../services/quran_service.dart';
 import '../services/quran_audio_service.dart';
 import 'mushaf_quran_screen.dart';
+import '../widgets/mushaf_page_artwork.dart';
 import '../theme/app_theme.dart';
 
 class TextQuranScreen extends StatefulWidget {
@@ -957,7 +958,7 @@ class _TextQuranScreenState extends State<TextQuranScreen> {
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => setState(() => controls = !controls),
-              child: _body(data),
+              child: MushafPageArtwork(riwaya: riwaya.name, page: i + 1),
             );
           },
         ),

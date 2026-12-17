@@ -247,9 +247,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
               Text(
                 estimatedDays == null
                     ? 'ستظهر المدة التقديرية عند تفعيل الخطة.'
-                    : 'المدة التقديرية: نحو $estimatedDays يوم${
-                        estimatedDays == 1 ? '' : 'اً'
-                      } وفق هدفك الحالي.',
+                    : 'وفق هدفك الحالي، تحتاج إلى نحو $estimatedDays يوماً.',
                 style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
               ),
               const SizedBox(height: 8),

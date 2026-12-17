@@ -12,6 +12,14 @@ This is a pre-daily-plan build used as an asset baseline; qada UI and documentat
 
 The AAB is not the same as the Play-delivered install size. An Android App Bundle contains device-targeted assets and native libraries; Google Play generates optimized APKs for each device configuration.
 
+## Quran branch comparison
+
+The successful PR #21 build from run [50164531746](https://github.com/bdssmdkacem-dot/aqim/actions/runs/50164531746) produced:
+- Release AAB: 118,887,867 bytes.
+- Universal release APK: 140,185,707 bytes.
+
+Compared with the PR #17 baseline above, the Quran branch adds about 0.66 MiB to the AAB and 1.50 MiB to the universal APK. This is a modest increase for the added Quran page assets; it does not explain the much larger audio footprint.
+
 ## AAB content breakdown
 
 | Group | Uncompressed | Compressed | Notes |

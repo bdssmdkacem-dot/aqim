@@ -125,6 +125,14 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: QadaPrayerScreen()));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('تعديل العدد').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '3');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('إعداد خطة مرنة'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '3');

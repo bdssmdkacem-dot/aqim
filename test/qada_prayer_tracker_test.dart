@@ -30,6 +30,30 @@ void main() {
     expect(snapshot.prayers[QadaPrayer.dhuhr]!.total, 0);
   });
 
+  test('sets the lifetime outstanding balance without erasing prior qada', () async {
+    await tracker.setTotal(QadaPrayer.fajr, 10);
+    await tracker.markCompleted(QadaPrayer.fajr);
+    await tracker.markCompleted(QadaPrayer.fajr);
+
+    final updated = await tracker.setRemaining(QadaPrayer.fajr, 7);
+    final progress = updated.prayers[QadaPrayer.fajr]!;
+
+    expect(progress.completed, 2);
+    expect(progress.remaining, 7);
+    expect(progress.total, 9);
+    expect(updated.events, hasLength(2));
+  });
+
+  test('allows setting the lifetime outstanding balance to zero', () async {
+    await tracker.setTotal(QadaPrayer.isha, 4);
+    await tracker.markCompleted(QadaPrayer.isha);
+    final updated = await tracker.setRemaining(QadaPrayer.isha, 0);
+
+    expect(updated.prayers[QadaPrayer.isha]!.completed, 1);
+    expect(updated.prayers[QadaPrayer.isha]!.remaining, 0);
+    expect(updated.prayers[QadaPrayer.isha]!.total, 1);
+  });
+
   test('records completion, reduces remaining and persists history', () async {
     await tracker.setTotal(QadaPrayer.dhuhr, 3);
     final timestamp = DateTime.utc(2026, 12, 16, 12);

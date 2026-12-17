@@ -25,19 +25,14 @@ void main() {
     expect(find.text('قضاء الصلوات'), findsOneWidget);
     expect(find.text('صلاة الفجر'), findsOneWidget);
     expect(find.text('صلاة الظهر'), findsOneWidget);
-    expect(find.text('صلاة العصر'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('صلاة المغرب'),
-      260,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('صلاة المغرب'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('صلاة العشاء'),
-      260,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('صلاة العشاء'), findsOneWidget);
+    for (final prayerName in ['صلاة العصر', 'صلاة المغرب', 'صلاة العشاء']) {
+      await tester.scrollUntilVisible(
+        find.text(prayerName),
+        260,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(prayerName), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
   });
 

@@ -1,27 +1,24 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
-/// Downloads a single official Mushaf page on first use and keeps it on-device.
-///
-/// Artwork URLs are pinned to an immutable Quran.ws release. The cache is
-/// separated by riwaya so Hafs and Warsh can never overwrite one another.
+/// On-demand, immutable-version cache for the printed Hafs and Warsh pages.
+/// Artwork and ayah hit-region metadata are stored together per riwaya/page.
 class MushafPageCache {
   MushafPageCache._();
 
   static final MushafPageCache instance = MushafPageCache._();
 
-  static const String _release = 'v1.1.1';
-  static const String _cdn = 'https://cdn.quran.ws/svg/pages/$_release';
+  static const String release = 'v1.1.1';
+  static const String _cdn = 'https://cdn.quran.ws/svg/pages/$release';
   static const Duration _timeout = Duration(seconds: 25);
 
-  final Map<String, Future<File>> _inFlight = <String, Future<File>>{};
+  final Map<String, Future<MushafPageFiles>> _inFlight = {};
 
-  String _edition(String riwaya) {
+  String editionFor(String riwaya) {
     switch (riwaya) {
       case 'hafs':
         return 'hafs-kfqc';
@@ -32,10 +29,11 @@ class MushafPageCache {
     }
   }
 
-  Future<Directory> _cacheDirectory(String riwaya) async {
+  Future<Directory> _directory(String riwaya) async {
     final root = await getApplicationSupportDirectory();
     final directory = Directory(
-      '${root.path}${Platform.pathSeparator}quran_mushaf${Platform.pathSeparator}${_edition(riwaya)}',
+      '${root.path}${Platform.pathSeparator}quran_mushaf'
+      '${Platform.pathSeparator}${editionFor(riwaya)}',
     );
     if (!await directory.exists()) {
       await directory.create(recursive: true);
@@ -43,16 +41,15 @@ class MushafPageCache {
     return directory;
   }
 
-  Future<File> pageFile(String riwaya, int page) async {
+  Future<MushafPageFiles> loadPage(String riwaya, int page) async {
     if (page < 1 || page > 604) {
-      throw ArgumentError.value(page, 'page', 'Must be between 1 and 604.');
+      throw ArgumentError.value(page, 'page', 'Expected page 1–604.');
     }
-    final edition = _edition(riwaya);
-    final key = '$edition:$page';
-    final existing = _inFlight[key];
-    if (existing != null) return existing;
+    final key = '${editionFor(riwaya)}:$page';
+    final pending = _inFlight[key];
+    if (pending != null) return pending;
 
-    final future = _resolvePage(riwaya, page);
+    final future = _resolve(riwaya, page);
     _inFlight[key] = future;
     try {
       return await future;
@@ -61,127 +58,72 @@ class MushafPageCache {
     }
   }
 
-  Future<File> _resolvePage(String riwaya, int page) async {
-    final directory = await _cacheDirectory(riwaya);
-    final name = page.toString().padLeft(3, '0');
-    final target = File(
-      '${directory.path}${Platform.pathSeparator}$name.svg',
-    );
-    if (await target.exists() && await target.length() > 100) {
-      return target;
+  Future<MushafPageFiles> _resolve(String riwaya, int page) async {
+    final directory = await _directory(riwaya);
+    final stem = page.toString().padLeft(3, '0');
+    final svgFile = File('${directory.path}${Platform.pathSeparator}$stem.svg');
+    final jsonFile = File('${directory.path}${Platform.pathSeparator}$stem.json');
+
+    if (await svgFile.exists() && await jsonFile.exists() &&
+        await svgFile.length() > 100 && await jsonFile.length() > 10) {
+      return MushafPageFiles(svg: svgFile, metadata: jsonFile);
     }
 
-    final edition = _edition(riwaya);
-    final artworkUri = Uri.parse('$_cdn/$edition/$name.svg');
-    final response = await http.get(artworkUri).timeout(_timeout);
-    if (response.statusCode != HttpStatus.ok) {
+    final edition = editionFor(riwaya);
+    final base = Uri.parse('$_cdn/$edition/$stem');
+    final responses = await Future.wait([
+      http.get(base.replace(path: '${base.path}.svg')).timeout(_timeout),
+      http.get(base.replace(path: '${base.path}.json')).timeout(_timeout),
+    ]);
+    if (responses[0].statusCode != HttpStatus.ok ||
+        responses[1].statusCode != HttpStatus.ok) {
       throw HttpException(
-        'تعذر تنزيل صفحة المصحف (HTTP ${response.statusCode}).',
-        uri: artworkUri,
+        'تعذر تنزيل الصفحة وبيانات مواضع الآيات.',
+        uri: base,
       );
     }
 
-    var svg = utf8.decode(response.bodyBytes, allowMalformed: false);
-    if (!svg.contains('<svg') || !svg.contains('</svg>')) {
+    final svg = utf8.decode(responses[0].bodyBytes, allowMalformed: false);
+    if (!svg.contains('<svg') || !svg.contains('</svg>') ||
+        !svg.contains('viewBox')) {
       throw const FormatException('Invalid Mushaf SVG page.');
     }
-
-    // The first two pages are an opening spread. Crop them to the actual
-    // ayah artwork bounds instead of scaling a mostly-empty spread canvas.
-    if (page <= 2) {
-      final metadataUri = Uri.parse('$_cdn/$edition/$name.json');
-      final metadata = await http.get(metadataUri).timeout(_timeout);
-      if (metadata.statusCode != HttpStatus.ok) {
-        throw HttpException(
-          'تعذر تنزيل بيانات صفحة المصحف.',
-          uri: metadataUri,
-        );
-      }
-      final decoded = jsonDecode(utf8.decode(metadata.bodyBytes));
-      if (decoded is! List || decoded.isEmpty) {
-        throw const FormatException('Invalid opening-page metadata.');
-      }
-      final bounds = _openingPageBounds(decoded);
-      svg = _cropViewBox(svg, bounds);
+    final metadata = jsonDecode(utf8.decode(responses[1].bodyBytes));
+    if (metadata is! List || metadata.isEmpty) {
+      throw const FormatException('Invalid Mushaf ayah metadata.');
     }
 
-    final temporary = File('${target.path}.part');
-    await temporary.writeAsString(svg, flush: true);
-    if (await target.exists()) await target.delete();
-    await temporary.rename(target.path);
-    return target;
+    // Keep the original artwork and its original viewBox untouched. In
+    // particular, never crop to ayah polygons: that would cut off the
+    // printed surah heading, ornaments, page frame, and page number.
+    final svgPart = File('${svgFile.path}.part');
+    final jsonPart = File('${jsonFile.path}.part');
+    await svgPart.writeAsString(svg, flush: true);
+    await jsonPart.writeAsString(jsonEncode(metadata), flush: true);
+    if (await svgFile.exists()) await svgFile.delete();
+    if (await jsonFile.exists()) await jsonFile.delete();
+    await svgPart.rename(svgFile.path);
+    await jsonPart.rename(jsonFile.path);
+    return MushafPageFiles(svg: svgFile, metadata: jsonFile);
   }
 
-  _Bounds _openingPageBounds(List<dynamic> ayahs) {
-    var minX = double.infinity;
-    var minY = double.infinity;
-    var maxX = double.negativeInfinity;
-    var maxY = double.negativeInfinity;
-
-    for (final raw in ayahs) {
-      if (raw is! Map<String, dynamic>) continue;
-      final polygon = raw['polygon'];
-      if (polygon is! String) continue;
-      final values = RegExp(r'-?\d+(?:\.\d+)?')
-          .allMatches(polygon)
-          .map((match) => double.parse(match.group(0)!))
-          .toList(growable: false);
-      for (var i = 0; i + 1 < values.length; i += 2) {
-        minX = math.min(minX, values[i]);
-        maxX = math.max(maxX, values[i]);
-        minY = math.min(minY, values[i + 1]);
-        maxY = math.max(maxY, values[i + 1]);
-      }
+  Future<void> removePage(String riwaya, int page) async {
+    final directory = await _directory(riwaya);
+    final stem = page.toString().padLeft(3, '0');
+    for (final extension in ['svg', 'json']) {
+      final file = File(
+        '${directory.path}${Platform.pathSeparator}$stem.$extension',
+      );
+      if (await file.exists()) await file.delete();
     }
-
-    if (!minX.isFinite || !minY.isFinite ||
-        !maxX.isFinite || !maxY.isFinite ||
-        maxX <= minX || maxY <= minY) {
-      throw const FormatException('Opening-page bounds are missing.');
-    }
-
-    const margin = 22.0;
-    return _Bounds(
-      minX - margin,
-      minY - margin,
-      maxX - minX + margin * 2,
-      maxY - minY + margin * 2,
-    );
-  }
-
-  String _cropViewBox(String svg, _Bounds bounds) {
-    final viewBox = RegExp(r'viewBox\s*=\s*["\x27][^"\x27]+["\x27]');
-    if (!viewBox.hasMatch(svg)) {
-      throw const FormatException('Mushaf SVG has no viewBox.');
-    }
-    return svg.replaceFirst(
-      viewBox,
-      'viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}"',
-    );
-  }
-
-  /// Removes only corrupt/incomplete cached pages; successful pages stay
-  /// available offline until the user clears app data or uninstalls the app.
-  Future<void> removeCorruptPage(String riwaya, int page) async {
-    final directory = await _cacheDirectory(riwaya);
-    final name = page.toString().padLeft(3, '0');
-    final file = File(
-      '${directory.path}${Platform.pathSeparator}$name.svg',
-    );
-    if (await file.exists()) await file.delete();
   }
 
   @visibleForTesting
-  Future<void> clearMemoryRequests() async {
-    _inFlight.clear();
-  }
+  void clearPendingForTest() => _inFlight.clear();
 }
 
-class _Bounds {
-  const _Bounds(this.x, this.y, this.width, this.height);
-
-  final double x;
-  final double y;
-  final double width;
-  final double height;
+class MushafPageFiles {
+  const MushafPageFiles({required this.svg, required this.metadata});
+  final File svg;
+  final File metadata;
 }

@@ -54,11 +54,23 @@ void main() {
     expect(source, contains('storedDate == currentDate || storedDate == tomorrowDate'));
   });
 
-  test('unused raw Adhan duplicate is not packaged', () {
-    expect(
-      File('android/app/src/main/res/raw/adhan.mp3').existsSync(),
-      isFalse,
-    );
+  test('unused raw Adhan duplicates are not packaged', () {
+    const duplicateAdhanFiles = [
+      'adhan.mp3',
+      'azan_1.mp3',
+      'azan_2.mp3',
+      'azan_3.mp3',
+      'azan_abdebast.mp3',
+      'azan_maroc_1.mp3',
+      'azan_maroc_2.mp3',
+    ];
+    for (final file in duplicateAdhanFiles) {
+      expect(
+        File('android/app/src/main/res/raw/$file').existsSync(),
+        isFalse,
+        reason: '$file is loaded through the Flutter Adhan assets instead.',
+      );
+    }
   });
 
   test('Android manifest declares media playback foreground services', () {

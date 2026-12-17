@@ -141,13 +141,16 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
             child: LinearProgressIndicator(value: _snapshot.fraction, minHeight: 9, backgroundColor: Colors.white12, color: AppColors.gold),
           ),
           const SizedBox(height: 12),
-          Row(children: [
-            _metric('سجّلت قضاءها داخل أقم', _snapshot.completed),
-            const Spacer(),
-            _metric('متبقية', _snapshot.remaining),
-            const Spacer(),
-            _metric('الإجمالي', _snapshot.total),
-          ]),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _metric('سجّلت قضاءها داخل أقم', _snapshot.completed)),
+              const SizedBox(width: 8),
+              Expanded(child: _metric('متبقية', _snapshot.remaining)),
+              const SizedBox(width: 8),
+              Expanded(child: _metric('الإجمالي', _snapshot.total)),
+            ],
+          ),
         ],
       ),
     );
@@ -157,7 +160,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text('$value', style: const TextStyle(color: AppColors.ivory, fontSize: 19, fontWeight: FontWeight.w800)),
-      Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5)),
+      Text(label, softWrap: true, maxLines: 2, style: const TextStyle(color: AppColors.textMuted, fontSize: 10.5)),
     ],
   );
 

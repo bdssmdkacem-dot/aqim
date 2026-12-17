@@ -1,0 +1,46 @@
+# Aqim release asset-size audit
+
+Baseline source: PR #17 hardening branch, commit `7a09058b3532504fb721c93e6dce37953e4757d4`.
+Artifact: GitHub Actions run [50164506824](https://github.com/bdssmdkacem-dot/aqim/actions/runs/50164506824).
+This is a pre-daily-plan build used as an asset baseline; qada UI and documentation changes do not alter bundled audio assets.
+
+## Artifact sizes
+
+- Release AAB: 118,191,140 bytes (about 112.7 MiB).
+- Universal release APK: 138,609,299 bytes (about 132.2 MiB).
+- Artifact ZIP containing both: 214,129,900 bytes.
+
+The AAB is not the same as the Play-delivered install size. An Android App Bundle contains device-targeted assets and native libraries; Google Play generates optimized APKs for each device configuration.
+
+## Quran branch comparison
+
+The successful PR #21 build from run [50164531746](https://github.com/bdssmdkacem-dot/aqim/actions/runs/50164531746) produced:
+- Release AAB: 118,887,867 bytes.
+- Universal release APK: 140,185,707 bytes.
+
+Compared with the PR #17 baseline above, the Quran branch adds about 0.66 MiB to the AAB and 1.50 MiB to the universal APK. This is a modest increase for the added Quran page assets; it does not explain the much larger audio footprint.
+
+## AAB content breakdown
+
+| Group | Uncompressed | Compressed | Notes |
+|---|---:|---:|---|
+| Bundle metadata | 84.24 MiB | 20.99 MiB | Includes mapping and native debug symbols; not installed as app content |
+| Native libraries | 65.71 MiB | 27.54 MiB | Includes multiple ABIs; a device receives only compatible ABI splits |
+| Adhan audio | 27.99 MiB | 27.17 MiB | Nine selectable MP3 files |
+| Other audio | 29.23 MiB | 28.48 MiB | 67 MP3 files for adhkar and related content |
+| Quran text | 2.98 MiB | 0.61 MiB | Uthmani text and Warsh data |
+| Other base-module files | 12.36 MiB | 7.78 MiB | Flutter assets, resources and app code |
+
+## Engineering decision
+
+Do not delete audio files based on size alone. The settings screen exposes six non-Fajr Adhan choices and three Fajr choices; the native alarm service loads the selected asset from the bundled Flutter assets. All nine are currently part of the offline selection experience.
+
+The next safe size-reduction candidate is an optional audio-pack architecture:
+1. Keep at least one default Adhan for non-Fajr prayers and one default Fajr Adhan bundled and available offline.
+2. Keep the currently selected sound available offline once selected; download optional alternatives only after explicit user choice.
+3. Keep pre-prayer alarm sounds required for notifications bundled.
+4. Store downloaded audio in app-private storage, verify file size and SHA-256, use atomic writes, and fall back to the bundled default if a download is incomplete or missing.
+5. Keep adhkar playback functional offline for content already downloaded; make any additional recitation packs opt-in.
+6. Audit licenses and attribution for every audio file before redistribution.
+
+This architecture is a future implementation gate, not an implemented feature. No audio assets were removed in this audit. Do not change Adhan scheduling or playback behavior as part of a size-only cleanup.

@@ -4,11 +4,11 @@ import '../models/prayer.dart';
 /// يحسب أوقات الصلاة محليًا على الهاتف بلا إنترنت.
 class OfflinePrayerTimesService {
   // AlAdhan calculation method 21 (Morocco): Fajr 19°, Isha 17°,
-  // with +5 minute adjustments for Dhuhr and Maghrib.
+  // AlAdhan method 21 (Morocco) publishes Fajr 19° and Isha 17°.
+  // Keep Dhuhr and Maghrib at the astronomical transit/sunset values; the
+  // method endpoint does not define fixed minute adjustments for either.
   static const double _moroccoFajrAngle = 19.0;
   static const double _moroccoIshaAngle = 17.0;
-  static const int _moroccoDhuhrAdjustmentMinutes = 5;
-  static const int _moroccoMaghribAdjustmentMinutes = 5;
 
   static Map<Prayer, DateTime>? calculateToday({
     required double latitude,
@@ -49,13 +49,9 @@ class OfflinePrayerTimesService {
 
       return {
         Prayer.fajr: timeFromHours(dhuhrLocal - fajrH!),
-        Prayer.dhuhr: timeFromHours(
-          dhuhrLocal + _moroccoDhuhrAdjustmentMinutes / 60.0,
-        ),
+        Prayer.dhuhr: timeFromHours(dhuhrLocal),
         Prayer.asr: timeFromHours(dhuhrLocal + asrH!),
-        Prayer.maghrib: timeFromHours(
-          dhuhrLocal + maghribH! + _moroccoMaghribAdjustmentMinutes / 60.0,
-        ),
+        Prayer.maghrib: timeFromHours(dhuhrLocal + maghribH!),
         Prayer.isha: timeFromHours(dhuhrLocal + ishaH!),
       };
     } catch (_) {

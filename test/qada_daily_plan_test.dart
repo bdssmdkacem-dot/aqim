@@ -92,4 +92,13 @@ void main() {
     final plan = QadaDailyPlan.load(await SharedPreferences.getInstance());
     expect(plan.targetPerDay, QadaDailyPlan.maximumTarget);
   });
+  test('does not ask for more qada today than the outstanding balance', () async {
+    final preferences = await SharedPreferences.getInstance();
+    final tracker = QadaPrayerTracker(preferences);
+    await tracker.setRemaining(QadaPrayer.fajr, 2);
+    final plan = const QadaDailyPlan(targetPerDay: 10, enabled: true);
+
+    expect(plan.remainingToday(tracker.load()), 2);
+  });
+
 }

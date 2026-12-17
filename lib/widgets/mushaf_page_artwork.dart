@@ -119,6 +119,33 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
                 child: CircularProgressIndicator(
                     color: Color(0xFF9B783E)),
               ),
+              errorBuilder: (context, error, stackTrace) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'تعذر عرض هذه الصفحة. أعد تحميلها.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Color(0xFF604A32)),
+                      ),
+                      const SizedBox(height: 10),
+                      FilledButton.icon(
+                        onPressed: () async {
+                          await MushafPageCache.instance.removeCorruptPage(
+                            widget.riwaya,
+                            widget.page,
+                          );
+                          if (mounted) _retry();
+                        },
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('إعادة التحميل'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         );

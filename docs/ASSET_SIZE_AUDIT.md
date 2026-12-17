@@ -48,6 +48,15 @@ A static inspection of the AAB's MP3 streams found:
 
 This does not establish which recordings can legally be redistributed or safely removed. Keep all current audio selections intact until usage and licensing are verified.
 
+## Final stacked release candidate (PR #26)
+
+The completed PR #26 build [run 50171665427](https://github.com/bdssmdkacem-dot/aqim/actions/runs/50171665427) includes the current hardening base, lifetime qada tracker, daily qada plan, Hafs/Warsh SVG reader, and offline text fallback:
+- Release AAB: 118,934,165 bytes (113.42 MiB).
+- Universal release APK: 140,349,535 bytes (133.85 MiB).
+- Signing-certificate verification passed and both artifacts were uploaded.
+
+The universal APK includes multiple ABIs; Google Play generates device-targeted APKs from the AAB. These file sizes are not a claim about the final per-device Play download size.
+
 ## Engineering decision
 
 Do not delete audio files based on size alone. The settings screen exposes six non-Fajr Adhan choices and three Fajr choices; the native alarm service loads the selected asset from the bundled Flutter assets. All nine are currently part of the offline selection experience.

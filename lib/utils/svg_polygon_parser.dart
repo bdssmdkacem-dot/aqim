@@ -10,10 +10,10 @@ class SvgPolygonParser {
   SvgPolygonParser._();
 
   static final RegExp _tokenPattern = RegExp(
-    r'([MmLlHhVvZz])|([-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?)',
+    r'([MmLlHhVvZz])|([-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?)',
   );
   static final RegExp _numberPattern = RegExp(
-    r'[-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?',
+    r'[-+]?(?:\d*\.)?\d+(?:[eE][-+]?\d+)?',
   );
 
   static Path? parse(String source) {
@@ -48,7 +48,7 @@ class SvgPolygonParser {
 
     // Reject unknown SVG commands instead of silently producing wrong hit areas.
     final remainder = source.replaceAll(_tokenPattern, '').replaceAll(
-      RegExp(r'[\\s,]+'),
+      RegExp(r'[\s,]+'),
       '',
     );
     if (remainder.isNotEmpty) return null;

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ads/app_banner_ad.dart';
+import '../ads/ad_consent_manager.dart';
 import '../models/prayer.dart';
 import '../services/audio_service.dart';
 import '../services/battery_service.dart';
@@ -240,6 +241,33 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
                     await BatteryService.openManufacturerSettings();
                     await _checkBattery();
                   }),
+              const SizedBox(height: 12),
+              ValueListenableBuilder<bool>(
+                valueListenable: AdConsentManager
+                    .instance.privacyOptionsRequiredNotifier,
+                builder: (context, required, _) {
+                  if (!required) return const SizedBox.shrink();
+                  return Card(
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.privacy_tip_outlined,
+                        color: AppColors.gold,
+                      ),
+                      title: const Text(
+                        'خيارات الخصوصية والإعلانات',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: const Text(
+                        'راجع أو غيّر اختياراتك المتعلقة باستخدام البيانات للإعلانات.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      trailing: const Icon(Icons.chevron_left_rounded),
+                      onTap: () =>
+                          AdConsentManager.instance.showPrivacyOptions(),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: 12),
               const _AqimBrandCard(),
             ])),

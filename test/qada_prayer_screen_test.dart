@@ -26,7 +26,17 @@ void main() {
     expect(find.text('صلاة الفجر'), findsOneWidget);
     expect(find.text('صلاة الظهر'), findsOneWidget);
     expect(find.text('صلاة العصر'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('صلاة المغرب'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('صلاة المغرب'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('صلاة العشاء'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('صلاة العشاء'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -49,12 +59,27 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('2 متبقية'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('2 متبقية'), findsOneWidget);
     await tester.tap(find.text('قضيت صلاة').first);
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('1 متبقية'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('1 متبقية'), findsOneWidget);
     expect(find.text('1 / 2'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('آخر ما سجلته'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('آخر ما سجلته'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

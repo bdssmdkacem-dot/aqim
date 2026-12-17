@@ -100,9 +100,35 @@ class _NearbyMosquesScreenState extends State<NearbyMosquesScreen> {
       case _LoadState.done:
         return ListView.separated(
           padding: const EdgeInsets.all(16),
-          itemCount: _mosques.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          itemCount: _mosques.length + 1,
+          separatorBuilder: (_, index) => SizedBox(
+            height: index == _mosques.length - 1 ? 14 : 8,
+          ),
           itemBuilder: (context, i) {
+            if (i == _mosques.length) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Center(
+                  child: InkWell(
+                    onTap: () async {
+                      await launchUrl(
+                        Uri.parse('https://www.openstreetmap.org/copyright'),
+                        mode: LaunchMode.externalApplication,
+                      );
+                    },
+                    child: const Text(
+                      '© OpenStreetMap contributors · بيانات تحت ترخيص ODbL',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 10,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
             final m = _mosques[i];
             return Card(
               child: ListTile(

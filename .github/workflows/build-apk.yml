@@ -7,6 +7,8 @@ on:
       - master
       - feat/quran-text-warsh
       - feat/quran-visual-identity
+      - feat/mushaf-svg-offline-pages
+      - feat/commercial-quality-hardening
   pull_request:
     branches:
       - main

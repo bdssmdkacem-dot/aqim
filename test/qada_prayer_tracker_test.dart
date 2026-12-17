@@ -70,4 +70,21 @@ void main() {
     expect(tracker.load().prayers[QadaPrayer.fajr]!.completed, 2);
     expect(tracker.load().prayers[QadaPrayer.fajr]!.remaining, 0);
   });
+  test('restores saved balances and history through a fresh tracker instance', () async {
+    await tracker.setTotal(QadaPrayer.fajr, 5);
+    await tracker.markCompleted(
+      QadaPrayer.fajr,
+      completedAt: DateTime.utc(2026, 12, 17, 6),
+    );
+
+    final restored = QadaPrayerTracker(
+      await SharedPreferences.getInstance(),
+    ).load();
+
+    expect(restored.prayers[QadaPrayer.fajr]!.total, 5);
+    expect(restored.prayers[QadaPrayer.fajr]!.completed, 1);
+    expect(restored.prayers[QadaPrayer.fajr]!.remaining, 4);
+    expect(restored.events, hasLength(1));
+  });
+
 }

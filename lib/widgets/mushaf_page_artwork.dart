@@ -98,8 +98,8 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
     try {
       final info = await vg.loadPicture(SvgStringLoader(svg), null);
       picture = info.picture;
-      final width = info.size.width.round().clamp(1, 2048);
-      final height = info.size.height.round().clamp(1, 2048);
+      final width = info.size.width.round().clamp(1, 2048).toInt();
+      final height = info.size.height.round().clamp(1, 2048).toInt();
       image = await picture.toImage(width, height);
       final bytes = await image.toByteData(
         format: ui.ImageByteFormat.rawRgba,

@@ -12,6 +12,14 @@ This is a pre-daily-plan build used as an asset baseline; qada UI and documentat
 
 The AAB is not the same as the Play-delivered install size. An Android App Bundle contains device-targeted assets and native libraries; Google Play generates optimized APKs for each device configuration.
 
+## Qada daily-plan validation build
+
+The successful validation-only build containing the lifetime qada tracker and new daily plan (run [50168358120](https://github.com/bdssmdkacem-dot/aqim/actions/runs/50168358120)) produced:
+- Release AAB: 118,212,354 bytes.
+- Universal release APK: 138,707,727 bytes.
+
+Compared with the PR #17 hardening baseline, the qada UI/plan adds approximately 21 KiB to the AAB and 96 KiB to the universal APK. The validation run passed formatting, analyze, tests, signing-certificate verification, AAB, and APK build.
+
 ## Quran branch comparison
 
 The successful PR #21 build from run [50164531746](https://github.com/bdssmdkacem-dot/aqim/actions/runs/50164531746) produced:

@@ -23,6 +23,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('قضاء الصلوات'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('صلاة الفجر'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('صلاة الفجر'), findsOneWidget);
     expect(find.text('صلاة الظهر'), findsOneWidget);
     for (final prayerName in ['صلاة العصر', 'صلاة المغرب', 'صلاة العشاء']) {
@@ -50,6 +55,11 @@ void main() {
 
     expect(find.textContaining('جميع الصلوات التي فاتتك عبر السنوات'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('تعديل العدد').first,
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('تعديل العدد').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '2');

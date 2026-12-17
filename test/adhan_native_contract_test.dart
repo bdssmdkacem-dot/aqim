@@ -28,7 +28,7 @@ void main() {
     expect(source, contains('setAndAllowWhileIdle('));
   });
 
-  test('system time refresh does not pre-delete stored Adhan alarms', () {
+  test('system time refresh invalidates stale timezone alarms first', () {
     final source = File(
       'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
     ).readAsStringSync();
@@ -38,8 +38,12 @@ void main() {
     expect(methodStart, greaterThanOrEqualTo(0));
     expect(methodEnd, greaterThan(methodStart));
     final method = source.substring(methodStart, methodEnd);
+    expect(method, contains('rescheduleStored(context)'));
+    expect(
+      method.indexOf('rescheduleStored(context)'),
+      lessThan(method.indexOf('refreshCurrentDayAsync(context)')),
+    );
     expect(method, isNot(contains('cancelAllStoredAlarms(context)')));
-    expect(method, contains('refreshCurrentDayAsync(context)'));
   });
 
   test('refresh replaces stale safety alarms and restores tomorrow alarms', () {

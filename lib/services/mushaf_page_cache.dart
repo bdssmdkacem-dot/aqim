@@ -172,7 +172,9 @@ class MushafPageCache {
   }
 
   @visibleForTesting
-  Future<void> clearMemoryRequests() async => _inFlight.clear();
+  Future<void> clearMemoryRequests() async {
+    _inFlight.clear();
+  }
 }
 
 class _Bounds {

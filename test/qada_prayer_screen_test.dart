@@ -110,7 +110,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('هدفك: 2 صلوات قضاء يومياً'), findsOneWidget);
-    expect(find.text('وفق هدفك الحالي، تحتاج إلى نحو 3 يوماً.'), findsOneWidget);
+    expect(find.text('المدة التقديرية: 3 أيام وفق هدفك الحالي.'), findsOneWidget);
     expect(find.text('لا تُرسل هذه الخطة إشعارات. إنجازك يُحتسب من تسجيلات القضاء داخل أقم فقط.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

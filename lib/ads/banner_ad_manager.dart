@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ad_ids.dart';
+import 'ad_consent_manager.dart';
 
 /// Central banner lifecycle manager.
 ///
@@ -41,6 +42,10 @@ class BannerAdManager {
     required BuildContext context,
     required String placement,
   }) async {
+    final canRequestAds =
+        await AdConsentManager.instance.canRequestAdsNow();
+    if (!canRequestAds || !context.mounted) return null;
+
     final width = MediaQuery.sizeOf(context).width.truncate();
     final adaptiveSize = await AdSize.getAnchoredAdaptiveBannerAdSize(
       Orientation.portrait,

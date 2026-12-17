@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -212,28 +213,88 @@ class _TitleBlock extends StatelessWidget {
                   style: GoogleFonts.cairo(
                       fontSize: 10.5, color: AppColors.inkSoft)),
               const Spacer(),
-              InkWell(
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const SettingsScreen())),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(
-                        locationReady
-                            ? Icons.location_on_outlined
-                            : Icons.error_outline,
-                        size: 13,
-                        color: locationReady
-                            ? AppColors.gold
-                            : AppColors.goldSoft),
-                    const SizedBox(width: 4),
-                    Text(locationLabel,
-                        style: GoogleFonts.cairo(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const SettingsScreen(),
+                    )),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          locationReady
+                              ? Icons.location_on_outlined
+                              : Icons.error_outline,
+                          size: 13,
+                          color: locationReady
+                              ? AppColors.gold
+                              : AppColors.goldSoft,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          locationLabel,
+                          style: GoogleFonts.cairo(
                             fontSize: 10,
                             color: locationReady
                                 ? AppColors.inkSoft
                                 : AppColors.goldSoft,
-                            fontWeight: FontWeight.w600))
-                  ])),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (locationReady)
+                    GestureDetector(
+                      onTap: () async {
+                        await launchUrl(
+                          Uri.parse('https://www.openstreetmap.org/copyright'),
+                          mode: LaunchMode.externalApplication,
+                        );
+                      },
+                      child: const Padding(
+                        padding: EdgeInsets.only(left: 18, top: 1),
+                        child: Text(
+                          '© OpenStreetMap',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 8,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (state.usingOfflineTimes)
+                    const Tooltip(
+                      message:
+                          'هذه المواقيت محسوبة محلياً عند تعذر الاتصال، وقد تختلف دقائق عن الجدول الرسمي لمدينتك.',
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 1),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.wifi_off_rounded,
+                              size: 10,
+                              color: AppColors.goldSoft,
+                            ),
+                            SizedBox(width: 3),
+                            Text(
+                              'مواقيت تقديرية دون إنترنت',
+                              style: TextStyle(
+                                color: AppColors.goldSoft,
+                                fontSize: 8,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ])),
         const SizedBox(width: 12),
         Column(

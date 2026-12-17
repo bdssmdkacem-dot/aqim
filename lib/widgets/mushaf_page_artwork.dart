@@ -56,8 +56,6 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
     _future = MushafPageCache.instance.loadPage(widget.riwaya, widget.page);
   }
 
-  void _retry() => setState(_load);
-
   Future<void> _redownload() async {
     await MushafPageCache.instance.removePage(widget.riwaya, widget.page);
     if (mounted) setState(_load);

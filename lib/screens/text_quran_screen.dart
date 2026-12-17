@@ -985,11 +985,28 @@ class _TextQuranScreenState extends State<TextQuranScreen> {
     );
   }
 
-  QuranVerse? _verseAt(int surah, int ayah) {
-    final data = _data(page);
-    return data?.verses.where(
-      (verse) => verse.surahNumber == surah && verse.numberInSurah == ayah,
-    ).firstOrNull;
+  Future<QuranVerse?> _resolveArtworkAyah(int surah, int ayah) async {
+    try {
+      return await service.fetchVerse(surah, ayah, riwaya: mode);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر تحديد الآية في بيانات الرواية.')),
+        );
+      }
+      debugPrint('Mushaf ayah lookup failed for $surah:$ayah: $e');
+      return null;
+    }
+  }
+
+  Future<void> _onArtworkAyahTap(int surah, int ayah) async {
+    final verse = await _resolveArtworkAyah(surah, ayah);
+    if (verse != null && mounted) await _playAyah(verse);
+  }
+
+  Future<void> _onArtworkAyahLongPress(int surah, int ayah) async {
+    final verse = await _resolveArtworkAyah(surah, ayah);
+    if (verse != null && mounted) await _tafsir(verse);
   }
 
   @override
@@ -1022,14 +1039,8 @@ class _TextQuranScreenState extends State<TextQuranScreen> {
                   child: MushafPageArtwork(
                     riwaya: riwaya.name,
                     page: pageNumber,
-                    onAyahTap: (surah, ayah) {
-                      final verse = _verseAt(surah, ayah);
-                      if (verse != null) _playAyah(verse);
-                    },
-                    onAyahLongPress: (surah, ayah) {
-                      final verse = _verseAt(surah, ayah);
-                      if (verse != null) _tafsir(verse);
-                    },
+                    onAyahTap: _onArtworkAyahTap,
+                    onAyahLongPress: _onArtworkAyahLongPress,
                     onEmptyTap: () {
                       if (mounted) setState(() => controls = !controls);
                     },

@@ -38,11 +38,11 @@ void main() {
       completedAt: DateTime(2026, 12, 17, 7),
     );
     await tracker.markCompleted(
-      QadaPrayer.dhuhr,
+      QadaPrayer.fajr,
       completedAt: DateTime(2026, 12, 17, 13),
     );
     await tracker.markCompleted(
-      QadaPrayer.asr,
+      QadaPrayer.fajr,
       completedAt: DateTime(2026, 12, 16, 16),
     );
 

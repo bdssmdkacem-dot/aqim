@@ -1064,10 +1064,23 @@ class _TextQuranScreenState extends State<TextQuranScreen> {
                               color: AppColors.surfaceDark,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Text(
-                              'عرض نصي دون إنترنت — ستظهر صفحة المصحف الأصلية بعد تحميلها.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: AppColors.goldSoft, fontSize: 10),
+                            child: Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'عرض نصي دون إنترنت — ستظهر صفحة المصحف الأصلية بعد تحميلها.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: AppColors.goldSoft, fontSize: 10),
+                                  ),
+                                ),
+                                if (!controls)
+                                  TextButton(
+                                    onPressed: () {
+                                      if (mounted) setState(() => controls = true);
+                                    },
+                                    child: const Text('الأدوات'),
+                                  ),
+                              ],
                             ),
                           ),
                           Expanded(child: _body(data, compact: true)),

@@ -950,11 +950,7 @@ class _TextQuranScreenState extends State<TextQuranScreen> {
           },
           itemBuilder: (_, i) {
             final data = _data(i + 1);
-            if (data == null) {
-              _load(i + 1);
-              return const Center(
-                  child: CircularProgressIndicator(color: AppColors.gold));
-            }
+            if (data == null) _load(i + 1);
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => setState(() => controls = !controls),

@@ -267,6 +267,32 @@ class _TitleBlock extends StatelessWidget {
                         ),
                       ),
                     ),
+                  if (state.usingOfflineTimes)
+                    const Tooltip(
+                      message:
+                          'هذه المواقيت محسوبة محلياً عند تعذر الاتصال، وقد تختلف دقائق عن الجدول الرسمي لمدينتك.',
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 1),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.wifi_off_rounded,
+                              size: 10,
+                              color: AppColors.goldSoft,
+                            ),
+                            SizedBox(width: 3),
+                            Text(
+                              'مواقيت تقديرية دون إنترنت',
+                              style: TextStyle(
+                                color: AppColors.goldSoft,
+                                fontSize: 8,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ])),

@@ -1,0 +1,44 @@
+# Aqim pre-release validation gate
+
+This checklist applies to the final signed release candidate. Automated success alone does not authorize publication.
+
+## Automated checks
+- [ ] Dart formatting verification
+- [ ] Flutter analyze
+- [ ] Full Flutter test suite, including qada lifetime-balance and daily-plan tests
+- [ ] Quran SVG parser and asset-integrity checks
+- [ ] Android release AAB build
+- [ ] AAB signing certificate matches the established release certificate
+- [ ] Android release APK build
+- [ ] Release artifacts are downloadable and their sizes recorded
+- [ ] Confirm R8 mapping is present and review Play Console DEX-obfuscation/Vitals after rollout
+
+## Prayer and Adhan
+- [ ] Compare prayer times in Morocco and a non-Morocco timezone, online and offline
+- [ ] Verify local-date rollover, DST/timezone changes, and estimated-time labeling
+- [ ] Verify Adhan refresh, next-day scheduling, reboot restoration, connectivity loss, and no duplicate playback
+
+## Quran
+- [ ] Verify Hafs and Warsh page rendering on pages 1, 2, 3, a surah transition, a juz/hizb boundary, and a late page
+- [ ] Verify SVG fit, ayah tap/long-press mapping, reciter selection, audio, search, and surah navigation
+- [ ] Verify first-download behavior, offline reopen, text fallback, corrupt-cache recovery, and retry
+
+## Qada and privacy
+- [ ] Verify lifetime balances for all five prayers, editing, undo, and persistence
+- [ ] Verify daily target, today's progress, estimated days, pause/resume, and no unsolicited notifications
+- [ ] Confirm qada records are not transmitted by the qada feature
+- [ ] Reconcile the privacy policy and Play Data safety form with actual location, ads, UMP, and network behavior
+
+## Monetization and acquisition
+- [ ] Test UMP accept, decline, revoke, and privacy-options flows in EEA/UK/Switzerland test geography
+- [ ] Confirm existing AdMob IDs and placements are unchanged and no intrusive ads appear in prayer/Quran flows
+- [ ] Review Arabic and English store listing text, localized screenshots, and release notes against the shipped build
+- [ ] Capture screenshots from the exact release candidate; no mock or unreleased screens
+- [ ] Measure store visitors, install clicks, conversion, retention, and ad revenue after release
+
+## Manual device gate
+- [ ] Install the final APK on a real Android 13 device
+- [ ] Verify notifications, alarm sound, battery restrictions, app restart, offline behavior, narrow-screen layout, and audio playback
+- [ ] Confirm no crash, ANR, duplicate Adhan, or data loss during the test cycle
+
+No PR is merged and no production rollout is started until these gates are reviewed and explicitly approved.

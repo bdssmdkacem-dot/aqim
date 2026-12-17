@@ -41,18 +41,18 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
     }
   }
 
-  Future<void> _editTotal(QadaPrayer prayer) async {
+  Future<void> _editRemaining(QadaPrayer prayer) async {
     final current = _snapshot.prayers[prayer]!;
     final value = await showDialog<int>(
       context: context,
-      builder: (_) => _QadaTotalDialog(
+      builder: (_) => _QadaRemainingDialog(
         prayer: prayer,
-        currentTotal: current.total,
+        currentRemaining: current.remaining,
         completed: current.completed,
       ),
     );
     if (!mounted || value == null || _tracker == null) return;
-    await _run(() => _tracker!.setTotal(prayer, value));
+    await _run(() => _tracker!.setRemaining(prayer, value));
   }
 
   @override
@@ -68,7 +68,9 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
             children: [
               _summaryCard(percent),
               const SizedBox(height: 18),
-              Text('رصيد القضاء حسب الفرض', style: Theme.of(context).textTheme.titleLarge),
+              Text('رصيد القضاء المتبقي منذ بدء وجوب الصلاة', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 6),
+              const Text('سجّل هنا جميع الصلوات التي فاتتك عبر السنوات ولم تقضها بعد، لا صلوات اليوم وحده. أدخل الرصيد المتبقي لكل فرض بعد طرح ما سبق أن قضيته.', style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.6)),
               const SizedBox(height: 10),
               for (final prayer in QadaPrayer.values) ...[
                 _prayerCard(prayer),
@@ -203,7 +205,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
           children: [
             Expanded(
               child: OutlinedButton(
-                onPressed: !_saving ? () => _editTotal(prayer) : null,
+                onPressed: !_saving ? () => _editRemaining(prayer) : null,
                 child: const Text('تعديل العدد'),
               ),
             ),
@@ -235,22 +237,22 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
     );
   }
 }
-class _QadaTotalDialog extends StatefulWidget {
-  const _QadaTotalDialog({
+class _QadaRemainingDialog extends StatefulWidget {
+  const _QadaRemainingDialog({
     required this.prayer,
-    required this.currentTotal,
+    required this.currentRemaining,
     required this.completed,
   });
 
   final QadaPrayer prayer;
-  final int currentTotal;
+  final int currentRemaining;
   final int completed;
 
   @override
   State<_QadaTotalDialog> createState() => _QadaTotalDialogState();
 }
 
-class _QadaTotalDialogState extends State<_QadaTotalDialog> {
+class _QadaRemainingDialogState extends State<_QadaRemainingDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _controller;
 
@@ -258,7 +260,7 @@ class _QadaTotalDialogState extends State<_QadaTotalDialog> {
   void initState() {
     super.initState();
     _controller = TextEditingController(
-      text: widget.currentTotal.toString(),
+      text: widget.currentRemaining.toString(),
     );
   }
 
@@ -270,15 +272,15 @@ class _QadaTotalDialogState extends State<_QadaTotalDialog> {
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
-    final total = int.parse(_controller.text.trim());
-    Navigator.of(context).pop(total);
+    final remaining = int.parse(_controller.text.trim());
+    Navigator.of(context).pop(remaining);
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppColors.surfaceDark,
-      title: Text('عدد صلوات ${widget.prayer.arabicName} الفائتة'),
+      title: Text('رصيد صلاة ${widget.prayer.arabicName} المتبقي'),
       content: Form(
         key: _formKey,
         child: TextFormField(
@@ -287,15 +289,15 @@ class _QadaTotalDialogState extends State<_QadaTotalDialog> {
           keyboardType: TextInputType.number,
           textDirection: TextDirection.ltr,
           decoration: const InputDecoration(
-            labelText: 'إجمالي الصلوات الفائتة',
-            helperText: 'أدخل العدد الإجمالي، بما فيه ما قضيته سابقاً.',
+            labelText: 'عدد الصلوات التي لم تقضها بعد',
+            helperText: 'كل ما فاتك منذ بدء وجوب الصلاة ولم تقضه بعد، بعد طرح ما سبق قضاؤه.',
           ),
           validator: (text) {
             final count = int.tryParse(text?.trim() ?? '');
             if (count == null ||
-                count < widget.completed ||
-                count > 1000000) {
-              return 'أدخل عدداً من ${widget.completed} إلى 1000000';
+                count < 0 ||
+                count > 1000000 - widget.completed) {
+              return 'أدخل عدداً من 0 إلى ${1000000 - widget.completed}';
             }
             return null;
           },

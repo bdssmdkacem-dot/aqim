@@ -104,6 +104,10 @@ object AdhanAlarmScheduler {
     fun requestSystemTimeReschedule(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_ENABLED, false)) return
+
+        // Restore only alarms that still match the current wall-clock timezone.
+        // Stale IDs from the previous timezone are cancelled before network refresh.
+        rescheduleStored(context)
         refreshCurrentDayAsync(context)
     }
 

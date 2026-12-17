@@ -118,7 +118,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
               ],
               const SizedBox(height: 12),
               const Text(
-                'تُحفظ بيانات المتابعة على هذا الجهاز فقط. هذه الأداة لتنظيم السجل الشخصي، وليست فتوى في أحكام القضاء.',
+                'تُخزّن بيانات القضاء محلياً في التطبيق، ولا يرسل سجل القضاء بياناته إلى خوادم أقم أو خدمات الإعلانات. هذه الأداة للتنظيم وليست فتوى.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textMuted, fontSize: 11, height: 1.7),
               ),

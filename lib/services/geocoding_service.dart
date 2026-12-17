@@ -34,9 +34,11 @@ class GeocodingService {
     required double longitude,
     required String cacheKey,
   }) async {
+    String? fallbackCity;
     try {
       final preferences = await SharedPreferences.getInstance();
       final cachedCity = preferences.getString('${cacheKey}_city');
+      fallbackCity = cachedCity;
       final cachedAt = preferences.getInt('${cacheKey}_at');
       final now = DateTime.now().millisecondsSinceEpoch;
       if (cachedCity != null &&
@@ -76,7 +78,7 @@ class GeocodingService {
       );
       return city;
     } catch (_) {
-      return null;
+      return fallbackCity;
     }
   }
 }

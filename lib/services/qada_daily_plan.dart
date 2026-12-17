@@ -57,9 +57,11 @@ class QadaDailyPlan {
 
   int remainingToday(QadaSnapshot snapshot, {DateTime? now}) {
     if (!enabled || paused) return 0;
-    return (targetPerDay - completedToday(snapshot, now: now))
-        .clamp(0, targetPerDay)
-        .toInt();
+    final dailyTargetRemaining =
+        (targetPerDay - completedToday(snapshot, now: now))
+            .clamp(0, targetPerDay)
+            .toInt();
+    return dailyTargetRemaining.clamp(0, snapshot.remaining).toInt();
   }
 
   int? estimatedDays(QadaSnapshot snapshot) {

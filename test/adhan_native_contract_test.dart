@@ -42,6 +42,25 @@ void main() {
     expect(method, contains('refreshCurrentDayAsync(context)'));
   });
 
+  test('refresh replaces stale safety alarms and restores tomorrow alarms', () {
+    final source = File(
+      'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
+    ).readAsStringSync();
+
+    expect(source, contains('private fun storedAlarmIds'));
+    expect(source, contains('for (id in storedAlarmIds(prefs))'));
+    expect(source, contains('cancelAllStoredAlarms(context)'));
+    expect(source, contains('savedSounds'));
+    expect(source, contains('storedDate == currentDate || storedDate == tomorrowDate'));
+  });
+
+  test('unused raw Adhan duplicate is not packaged', () {
+    expect(
+      File('android/app/src/main/res/raw/adhan.mp3').existsSync(),
+      isFalse,
+    );
+  });
+
   test('Android manifest declares media playback foreground services', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml')
         .readAsStringSync();

@@ -950,7 +950,7 @@ class _TextQuranScreenState extends State<TextQuranScreen> {
         children: [
           Expanded(
             child: Text(
-              'ص ${_ar(page)}  •  الجزء ${_ar(verse?.juz ?? 1)}  •  الحزب ${_ar(verse?.hizb ?? 1)}',
+              'الصفحة ${_ar(page)} / ${_ar(pages)}  •  الجزء ${_ar(verse?.juz ?? 1)}  •  الحزب ${_ar(verse?.hizb ?? 1)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.cairo(

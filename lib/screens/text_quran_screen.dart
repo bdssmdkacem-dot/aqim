@@ -774,11 +774,13 @@ class _TextQuranScreenState extends State<TextQuranScreen> {
   );
 
   // ignore: unused_element
-  Widget _body(QuranPage data) => Directionality(
+  Widget _body(QuranPage data, {bool compact = false}) => Directionality(
     textDirection: TextDirection.rtl,
     child: ListView.builder(
       key: PageStorageKey<String>('${riwaya.name}:${data.page}'),
-      padding: const EdgeInsets.fromLTRB(18, 82, 18, 84),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(18, 12, 18, 12)
+          : const EdgeInsets.fromLTRB(18, 82, 18, 84),
       itemCount: data.verses.length + 1,
       itemBuilder: (_, index) {
         if (index == 0) {
@@ -1044,6 +1046,33 @@ class _TextQuranScreenState extends State<TextQuranScreen> {
                     onAyahLongPress: _onArtworkAyahLongPress,
                     onEmptyTap: () {
                       if (mounted) setState(() => controls = !controls);
+                    },
+                    offlineFallback: () {
+                      final data = _data(pageNumber);
+                      if (data == null) {
+                        return const Center(
+                          child: CircularProgressIndicator(color: AppColors.gold),
+                        );
+                      }
+                      return Column(
+                        children: [
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceDark,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Text(
+                              'عرض نصي دون إنترنت — ستظهر صفحة المصحف الأصلية بعد تحميلها.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppColors.goldSoft, fontSize: 10),
+                            ),
+                          ),
+                          Expanded(child: _body(data, compact: true)),
+                        ],
+                      );
                     },
                   ),
                 );

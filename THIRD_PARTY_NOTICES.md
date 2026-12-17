@@ -28,3 +28,15 @@ authoritative references for the complete terms:
 Aqim preserves the original SVG page artwork and its viewBox without cropping
 or re-typesetting. The JSON polygon layer is used only to map a touch position
 to the corresponding surah and ayah.
+
+## OpenStreetMap data
+
+The nearby-mosques feature uses OpenStreetMap data through the Overpass API.
+Attribution is displayed in the mosque results screen:
+
+© OpenStreetMap contributors — data available under the Open Database
+License (ODbL).
+
+- Copyright and licence: https://www.openstreetmap.org/copyright
+- Attribution guidelines: https://osmfoundation.org/wiki/Licence/Attribution_Guidelines
+- Nominatim usage policy: https://operations.osmfoundation.org/policies/nominatim/

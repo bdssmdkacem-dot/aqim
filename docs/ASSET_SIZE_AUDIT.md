@@ -31,6 +31,15 @@ Compared with the PR #17 baseline above, the Quran branch adds about 0.66 MiB to
 | Quran text | 2.98 MiB | 0.61 MiB | Uthmani text and Warsh data |
 | Other base-module files | 12.36 MiB | 7.78 MiB | Flutter assets, resources and app code |
 
+## Audio inspection
+
+A static inspection of the AAB's MP3 streams found:
+- The nine selectable Adhan files total about 26.7 MiB on disk. Their bitrates range from roughly 68 to 192 kbit/s.
+- The 67 other MP3 files total about 27.9 MiB on disk. Most short adhkar clips are already mono at 128 kbit/s; a few longer files are stereo or 192 kbit/s.
+- MP3 data is already compressed, so ZIP compression barely reduces these assets.
+
+This does not establish which recordings can legally be redistributed or safely removed. Keep all current audio selections intact until usage and licensing are verified.
+
 ## Engineering decision
 
 Do not delete audio files based on size alone. The settings screen exposes six non-Fajr Adhan choices and three Fajr choices; the native alarm service loads the selected asset from the bundled Flutter assets. All nine are currently part of the offline selection experience.

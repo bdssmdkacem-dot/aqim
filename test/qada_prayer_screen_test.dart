@@ -126,6 +126,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1000));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('إعداد خطة مرنة'));
     await tester.pumpAndSettle();
@@ -160,6 +162,8 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1000));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('إعداد خطة مرنة'));

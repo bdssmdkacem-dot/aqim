@@ -52,15 +52,25 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
     );
     if (!mounted || target == null || _preferences == null) return;
     final updated = _dailyPlan.copyWith(targetPerDay: target, enabled: true, paused: false);
-    await updated.save(_preferences!);
-    if (mounted) setState(() => _dailyPlan = updated);
+    await _persistDailyPlan(updated);
   }
 
   Future<void> _toggleDailyPlanPause() async {
     if (_preferences == null) return;
     final updated = _dailyPlan.copyWith(paused: !_dailyPlan.paused);
-    await updated.save(_preferences!);
-    if (mounted) setState(() => _dailyPlan = updated);
+    await _persistDailyPlan(updated);
+  }
+
+  Future<void> _persistDailyPlan(QadaDailyPlan updated) async {
+    try {
+      await updated.save(_preferences!);
+      if (mounted) setState(() => _dailyPlan = updated);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذّر حفظ الخطة. حاول مرة أخرى.')),
+      );
+    }
   }
 
   Future<void> _editRemaining(QadaPrayer prayer) async {

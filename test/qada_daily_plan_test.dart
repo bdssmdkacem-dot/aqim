@@ -56,7 +56,7 @@ void main() {
     expect(plan.estimatedDays(snapshot), 3);
   });
 
-  test('pause removes today's pressure and hides the completion estimate', () async {
+  test("pause removes today's pressure and hides the completion estimate", () async {
     final preferences = await SharedPreferences.getInstance();
     final tracker = QadaPrayerTracker(preferences);
     await tracker.setRemaining(QadaPrayer.isha, 20);

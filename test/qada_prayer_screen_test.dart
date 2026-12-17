@@ -31,7 +31,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('saves a missed-prayer total and records a completed qada prayer',
+  testWidgets('records a lifetime outstanding balance and reduces it after qada',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
@@ -42,6 +42,8 @@ void main() {
       const MaterialApp(home: QadaPrayerScreen()),
     );
     await tester.pumpAndSettle();
+
+    expect(find.textContaining('جميع الصلوات التي فاتتك عبر السنوات'), findsOneWidget);
 
     await tester.tap(find.text('تعديل العدد').first);
     await tester.pumpAndSettle();

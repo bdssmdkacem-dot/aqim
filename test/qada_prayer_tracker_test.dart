@@ -1,0 +1,114 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aqim/services/qada_prayer_tracker.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late SharedPreferences preferences;
+  late QadaPrayerTracker tracker;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    preferences = await SharedPreferences.getInstance();
+    tracker = QadaPrayerTracker(preferences);
+  });
+
+  test('starts with zero counts for all five obligatory prayers', () {
+    final snapshot = tracker.load();
+    expect(snapshot.prayers.length, 5);
+    expect(snapshot.total, 0);
+    expect(snapshot.remaining, 0);
+    expect(snapshot.completed, 0);
+  });
+
+  test('stores totals independently for each prayer', () async {
+    await tracker.setTotal(QadaPrayer.fajr, 12);
+    await tracker.setTotal(QadaPrayer.asr, 7);
+    final snapshot = tracker.load();
+    expect(snapshot.prayers[QadaPrayer.fajr]!.remaining, 12);
+    expect(snapshot.prayers[QadaPrayer.asr]!.remaining, 7);
+    expect(snapshot.prayers[QadaPrayer.dhuhr]!.total, 0);
+  });
+
+  test('sets the lifetime outstanding balance without erasing prior qada', () async {
+    await tracker.setTotal(QadaPrayer.fajr, 10);
+    await tracker.markCompleted(QadaPrayer.fajr);
+    await tracker.markCompleted(QadaPrayer.fajr);
+
+    final updated = await tracker.setRemaining(QadaPrayer.fajr, 7);
+    final progress = updated.prayers[QadaPrayer.fajr]!;
+
+    expect(progress.completed, 2);
+    expect(progress.remaining, 7);
+    expect(progress.total, 9);
+    expect(updated.events, hasLength(2));
+  });
+
+  test('allows setting the lifetime outstanding balance to zero', () async {
+    await tracker.setTotal(QadaPrayer.isha, 4);
+    await tracker.markCompleted(QadaPrayer.isha);
+    final updated = await tracker.setRemaining(QadaPrayer.isha, 0);
+
+    expect(updated.prayers[QadaPrayer.isha]!.completed, 1);
+    expect(updated.prayers[QadaPrayer.isha]!.remaining, 0);
+    expect(updated.prayers[QadaPrayer.isha]!.total, 1);
+  });
+
+  test('records completion, reduces remaining and persists history', () async {
+    await tracker.setTotal(QadaPrayer.dhuhr, 3);
+    final timestamp = DateTime.utc(2026, 12, 16, 12);
+    final updated = await tracker.markCompleted(QadaPrayer.dhuhr, completedAt: timestamp);
+    expect(updated.prayers[QadaPrayer.dhuhr]!.completed, 1);
+    expect(updated.prayers[QadaPrayer.dhuhr]!.remaining, 2);
+    expect(updated.events.single.completedAt, timestamp);
+    expect(tracker.load().completed, 1);
+  });
+
+  test('prevents completing more than the recorded total', () async {
+    await tracker.setTotal(QadaPrayer.maghrib, 1);
+    await tracker.markCompleted(QadaPrayer.maghrib);
+    await expectLater(tracker.markCompleted(QadaPrayer.maghrib), throwsA(isA<StateError>()));
+    expect(tracker.load().prayers[QadaPrayer.maghrib]!.remaining, 0);
+  });
+
+  test('does not allow reducing total below completed count', () async {
+    await tracker.setTotal(QadaPrayer.isha, 2);
+    await tracker.markCompleted(QadaPrayer.isha);
+    await expectLater(tracker.setTotal(QadaPrayer.isha, 0), throwsA(isA<StateError>()));
+    expect(tracker.load().prayers[QadaPrayer.isha]!.completed, 1);
+  });
+
+  test('undo removes the latest matching event and restores remaining', () async {
+    await tracker.setTotal(QadaPrayer.fajr, 2);
+    await tracker.markCompleted(QadaPrayer.fajr, completedAt: DateTime.utc(2026, 12, 16, 7));
+    await tracker.markCompleted(QadaPrayer.fajr, completedAt: DateTime.utc(2026, 12, 16, 8));
+    final updated = await tracker.undoLast(QadaPrayer.fajr);
+    expect(updated.prayers[QadaPrayer.fajr]!.completed, 1);
+    expect(updated.prayers[QadaPrayer.fajr]!.remaining, 1);
+    expect(updated.events, hasLength(1));
+    expect(updated.events.single.completedAt, DateTime.utc(2026, 12, 16, 7));
+  });
+
+  test('clamps corrupt completed values to total', () async {
+    await preferences.setString(QadaPrayerTracker.storageKey, '{"prayers":{"fajr":{"total":2,"completed":99}},"events":[]}');
+    expect(tracker.load().prayers[QadaPrayer.fajr]!.completed, 2);
+    expect(tracker.load().prayers[QadaPrayer.fajr]!.remaining, 0);
+  });
+  test('restores saved balances and history through a fresh tracker instance', () async {
+    await tracker.setTotal(QadaPrayer.fajr, 5);
+    await tracker.markCompleted(
+      QadaPrayer.fajr,
+      completedAt: DateTime.utc(2026, 12, 17, 6),
+    );
+
+    final restored = QadaPrayerTracker(
+      await SharedPreferences.getInstance(),
+    ).load();
+
+    expect(restored.prayers[QadaPrayer.fajr]!.total, 5);
+    expect(restored.prayers[QadaPrayer.fajr]!.completed, 1);
+    expect(restored.prayers[QadaPrayer.fajr]!.remaining, 4);
+    expect(restored.events, hasLength(1));
+  });
+
+}

@@ -28,14 +28,19 @@ class AdConsentManager {
       ConsentInformation.instance.requestConsentInfoUpdate(
         ConsentRequestParameters(),
         () {
-          ConsentForm.loadAndShowConsentFormIfRequired((error) {
-            if (error != null) {
-              debugPrint(
-                'AQIM_UMP_FORM_ERROR code=${error.errorCode} message=${error.message}',
-              );
-            }
-            _refreshAndComplete(completed);
-          });
+          unawaited(
+            ConsentForm.loadAndShowConsentFormIfRequired((error) {
+              if (error != null) {
+                debugPrint(
+                  'AQIM_UMP_FORM_ERROR code=${error.errorCode} message=${error.message}',
+                );
+              }
+              _refreshAndComplete(completed);
+            }).catchError((Object error) {
+              debugPrint('AQIM_UMP_FORM_LOAD_FAILED error=$error');
+              _refreshAndComplete(completed);
+            }),
+          );
         },
         (error) {
           debugPrint(
@@ -81,17 +86,18 @@ class AdConsentManager {
 
   Future<void> showPrivacyOptions() async {
     if (!privacyOptionsRequiredNotifier.value) return;
-    final completed = Completer<void>();
-    ConsentForm.showPrivacyOptionsForm((error) {
-      if (error != null) {
-        debugPrint(
-          'AQIM_UMP_PRIVACY_FORM_ERROR code=${error.errorCode} message=${error.message}',
-        );
-      }
-      _refreshStatus().whenComplete(() {
-        if (!completed.isCompleted) completed.complete();
+    try {
+      await ConsentForm.showPrivacyOptionsForm((error) {
+        if (error != null) {
+          debugPrint(
+            'AQIM_UMP_PRIVACY_FORM_ERROR code=${error.errorCode} message=${error.message}',
+          );
+        }
       });
-    });
-    await completed.future;
+    } catch (error) {
+      debugPrint('AQIM_UMP_PRIVACY_FORM_FAILED error=$error');
+    } finally {
+      await _refreshStatus();
+    }
   }
 }

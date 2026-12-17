@@ -10,6 +10,7 @@ on:
       - feat/mushaf-svg-offline-pages
       - feat/mushaf-svg-offline-pages-v2
       - ci/aqim-mushaf-retest
+      - ci/aqim-final-validation
       - feat/commercial-quality-hardening
   pull_request:
     branches:

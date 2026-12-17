@@ -25,7 +25,10 @@ class MosqueInfo {
 }
 
 class MosqueService {
-  static const String _endpoint = 'https://overpass-api.de/api/interpreter';
+  static const List<String> _endpoints = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+  ];
   static const Duration _cacheTtl = Duration(minutes: 30);
   static final Map<String, Future<List<MosqueInfo>?>> _inFlight = {};
 
@@ -71,75 +74,77 @@ class MosqueService {
       }
 
       final query = '''
-[out:json][timeout:25];
+[out:json][timeout:20];
 (
-  node["amenity"="mosque"](around:$radiusMeters,$latitude,$longitude);
-  way["amenity"="mosque"](around:$radiusMeters,$latitude,$longitude);
-  relation["amenity"="mosque"](around:$radiusMeters,$latitude,$longitude);
-  node["amenity"="place_of_worship"]["religion"="muslim"](around:$radiusMeters,$latitude,$longitude);
-  way["amenity"="place_of_worship"]["religion"="muslim"](around:$radiusMeters,$latitude,$longitude);
-  relation["amenity"="place_of_worship"]["religion"="muslim"](around:$radiusMeters,$latitude,$longitude);
+  nwr["amenity"="place_of_worship"]["religion"="muslim"](around:$radiusMeters,$latitude,$longitude);
+  nwr["amenity"="mosque"](around:$radiusMeters,$latitude,$longitude);
+  nwr["building"="mosque"](around:$radiusMeters,$latitude,$longitude);
 );
 out center;
 ''';
 
-      final response = await http.post(
-        Uri.parse(_endpoint),
-        headers: {
-          'User-Agent': 'AqimApp/1.0 (Android prayer app)',
-          'Accept': 'application/json',
-        },
-        body: {'data': query},
-      ).timeout(const Duration(seconds: 25));
+      for (final endpoint in _endpoints) {
+        try {
+          final response = await http.post(
+            Uri.parse(endpoint),
+            headers: {
+              'User-Agent': 'AqimApp/1.0 (Android prayer app)',
+              'Accept': 'application/json',
+            },
+            body: {'data': query},
+          ).timeout(const Duration(seconds: 25));
 
-      if (response.statusCode != 200) {
-        debugPrint('Overpass request failed: ${response.statusCode}');
-        return cached;
+          if (response.statusCode != 200) continue;
+          final decoded = jsonDecode(response.body);
+          if (decoded is! Map<String, dynamic>) continue;
+          final elements = decoded['elements'];
+          if (elements is! List) continue;
+
+          final seen = <String>{};
+          final records = <Map<String, dynamic>>[];
+          for (final element in elements) {
+            if (element is! Map) continue;
+            final type = element['type']?.toString() ?? 'element';
+            final id = element['id']?.toString();
+            if (id != null && !seen.add('$type:$id')) continue;
+
+            final coordinates = element['center'] is Map
+                ? element['center'] as Map
+                : element;
+            final rawLatitude = coordinates['lat'];
+            final rawLongitude = coordinates['lon'];
+            if (rawLatitude is! num || rawLongitude is! num) continue;
+
+            final tags = element['tags'];
+            final rawName = tags is Map
+                ? (tags['name:ar'] ??
+                    tags['name'] ??
+                    tags['official_name'] ??
+                    tags['short_name'])
+                : null;
+            final name = rawName is String && rawName.trim().isNotEmpty
+                ? rawName.trim()
+                : 'مسجد';
+
+            records.add({
+              'name': name,
+              'lat': rawLatitude.toDouble(),
+              'lon': rawLongitude.toDouble(),
+            });
+          }
+
+          final serialized = jsonEncode(records);
+          await preferences.setString('${cacheKey}_data', serialized);
+          await preferences.setInt(
+            '${cacheKey}_at',
+            DateTime.now().millisecondsSinceEpoch,
+          );
+          return _decodeMosques(serialized, latitude, longitude);
+        } catch (error) {
+          debugPrint('Overpass endpoint failed: $endpoint error=$error');
+        }
       }
-
-      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-      final elements = decoded['elements'] as List?;
-      if (elements == null) return cached ?? const [];
-
-      final seen = <String>{};
-      final records = <Map<String, dynamic>>[];
-      for (final element in elements) {
-        if (element is! Map<String, dynamic>) continue;
-        final type = element['type']?.toString() ?? '';
-        final id = element['id']?.toString() ?? '';
-        final identity = '$type:$id';
-        if (identity != ':' && !seen.add(identity)) continue;
-
-        final tags = element['tags'];
-        if (tags is! Map<String, dynamic>) continue;
-        final coordinates = element['lat'] != null && element['lon'] != null
-            ? element
-            : element['center'];
-        if (coordinates is! Map<String, dynamic>) continue;
-        final lat = coordinates['lat'];
-        final lon = coordinates['lon'];
-        if (lat is! num || lon is! num) continue;
-
-        final name = tags['name:ar'] ??
-            tags['name'] ??
-            tags['official_name'] ??
-            tags['short_name'] ??
-            'مسجد';
-        records.add({
-          'name': name is String && name.trim().isNotEmpty
-              ? name.trim()
-              : 'مسجد',
-          'lat': lat.toDouble(),
-          'lon': lon.toDouble(),
-        });
-      }
-
-      await preferences.setString('${cacheKey}_data', jsonEncode(records));
-      await preferences.setInt(
-        '${cacheKey}_at',
-        DateTime.now().millisecondsSinceEpoch,
-      );
-      return _decodeMosques(jsonEncode(records), latitude, longitude);
+      return cached;
     } catch (error) {
       debugPrint('Nearby mosque lookup failed: $error');
       return cached;

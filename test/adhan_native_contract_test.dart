@@ -28,7 +28,7 @@ void main() {
     expect(source, contains('setAndAllowWhileIdle('));
   });
 
-  test('system time refresh does not pre-delete stored Adhan alarms', () {
+  test('system time refresh invalidates stale timezone alarms first', () {
     final source = File(
       'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
     ).readAsStringSync();
@@ -38,8 +38,43 @@ void main() {
     expect(methodStart, greaterThanOrEqualTo(0));
     expect(methodEnd, greaterThan(methodStart));
     final method = source.substring(methodStart, methodEnd);
+    expect(method, contains('rescheduleStored(context)'));
+    expect(
+      method.indexOf('rescheduleStored(context)'),
+      lessThan(method.indexOf('refreshCurrentDayAsync(context)')),
+    );
     expect(method, isNot(contains('cancelAllStoredAlarms(context)')));
-    expect(method, contains('refreshCurrentDayAsync(context)'));
+  });
+
+  test('refresh replaces stale safety alarms and restores tomorrow alarms', () {
+    final source = File(
+      'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
+    ).readAsStringSync();
+
+    expect(source, contains('private fun storedAlarmIds'));
+    expect(source, contains('for (id in storedAlarmIds(prefs))'));
+    expect(source, contains('cancelAllStoredAlarms(context)'));
+    expect(source, contains('savedSounds'));
+    expect(source, contains('storedDate == currentDate || storedDate == tomorrowDate'));
+  });
+
+  test('unused raw Adhan duplicates are not packaged', () {
+    const duplicateAdhanFiles = [
+      'adhan.mp3',
+      'azan_1.mp3',
+      'azan_2.mp3',
+      'azan_3.mp3',
+      'azan_abdebast.mp3',
+      'azan_maroc_1.mp3',
+      'azan_maroc_2.mp3',
+    ];
+    for (final file in duplicateAdhanFiles) {
+      expect(
+        File('android/app/src/main/res/raw/$file').existsSync(),
+        isFalse,
+        reason: '$file is loaded through the Flutter Adhan assets instead.',
+      );
+    }
   });
 
   test('Android manifest declares media playback foreground services', () {

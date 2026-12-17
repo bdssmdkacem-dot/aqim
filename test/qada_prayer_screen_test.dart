@@ -60,12 +60,7 @@ void main() {
     expect(find.textContaining('جميع الصلوات التي فاتتك عبر السنوات'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('تعديل العدد').first,
-      260,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.scrollUntilVisible(
-      find.text('تعديل العدد').first,
+      find.text('صلاة الفجر'),
       260,
       scrollable: find.byType(Scrollable).first,
     );
@@ -115,7 +110,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('تعديل العدد').first,
+      find.text('صلاة الفجر'),
       260,
       scrollable: find.byType(Scrollable).first,
     );
@@ -152,7 +147,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
-      find.text('تعديل العدد').first,
+      find.text('صلاة الفجر'),
       260,
       scrollable: find.byType(Scrollable).first,
     );

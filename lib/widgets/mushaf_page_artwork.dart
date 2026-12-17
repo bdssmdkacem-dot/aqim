@@ -18,6 +18,7 @@ class MushafPageArtwork extends StatefulWidget {
     this.onAyahTap,
     this.onAyahLongPress,
     this.onEmptyTap,
+    this.offlineFallback,
   });
 
   final String riwaya;
@@ -25,6 +26,7 @@ class MushafPageArtwork extends StatefulWidget {
   final void Function(int surah, int ayah)? onAyahTap;
   final void Function(int surah, int ayah)? onAyahLongPress;
   final VoidCallback? onEmptyTap;
+  final Widget Function()? offlineFallback;
 
   @override
   State<MushafPageArtwork> createState() => _MushafPageArtworkState();
@@ -55,6 +57,77 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
   }
 
   void _retry() => setState(_load);
+
+  Future<void> _redownload() async {
+    await MushafPageCache.instance.removePage(widget.riwaya, widget.page);
+    if (mounted) setState(_load);
+  }
+
+  Widget _errorView() {
+    final fallback = widget.offlineFallback?.call();
+    if (fallback == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off_rounded,
+                  color: Color(0xFF9B6B36), size: 38),
+              const SizedBox(height: 12),
+              const Text(
+                'تعذر تحميل صفحة المصحف. يمكنك إعادة المحاولة عند توفر الاتصال.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFF604A32), height: 1.7),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _redownload,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('إعادة المحاولة'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        fallback,
+        Positioned(
+          top: 6,
+          left: 8,
+          right: 8,
+          child: Material(
+            color: Colors.black.withOpacity(.72),
+            borderRadius: BorderRadius.circular(10),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    child: Text(
+                      'تعذر تحميل صورة الصفحة؛ يمكنك القراءة بالنص دون إنترنت.',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(color: Colors.white, fontSize: 10),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'إعادة تحميل صفحة المصحف',
+                  onPressed: _redownload,
+                  icon: const Icon(Icons.refresh_rounded,
+                      color: Color(0xFFE0B85C), size: 20),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   List<_AyahRegion> _regions(dynamic decoded) {
     if (decoded is! List) return const [];
@@ -189,32 +262,7 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
     return FutureBuilder<MushafPageFiles>(
       future: _future,
       builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.cloud_off_rounded,
-                      color: Color(0xFF9B6B36), size: 38),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'تعذر تحميل صفحة المصحف. تحقق من الإنترنت ثم أعد المحاولة.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xFF604A32), height: 1.7),
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: _retry,
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('إعادة المحاولة'),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
+        if (snapshot.hasError) return _errorView();
 
         final files = snapshot.data;
         if (files == null) {
@@ -237,20 +285,7 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
           future: files.svg.readAsString(),
           builder: (context, svgSnapshot) {
             if (!svgSnapshot.hasData) {
-              if (svgSnapshot.hasError) {
-                return Center(
-                  child: FilledButton(
-                    onPressed: () async {
-                      await MushafPageCache.instance.removePage(
-                        widget.riwaya,
-                        widget.page,
-                      );
-                      if (mounted) _retry();
-                    },
-                    child: const Text('إعادة تنزيل الصفحة'),
-                  ),
-                );
-              }
+              if (svgSnapshot.hasError) return _errorView();
               return const Center(
                 child: CircularProgressIndicator(color: Color(0xFF9B783E)),
               );
@@ -258,23 +293,30 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
 
             final svg = svgSnapshot.data!;
             final viewBox = _viewBox(svg);
-            if (viewBox == null) {
-              return const Center(child: Text('تعذر قراءة أبعاد صفحة المصحف.'));
-            }
+            if (viewBox == null) return _errorView();
 
             return FutureBuilder<String>(
               future: files.metadata.readAsString(),
               builder: (context, metadataSnapshot) {
+                if (metadataSnapshot.hasError) return _errorView();
                 if (!metadataSnapshot.hasData) {
                   return const Center(
                     child: CircularProgressIndicator(color: Color(0xFF9B783E)),
                   );
                 }
-                final regions = _regions(jsonDecode(metadataSnapshot.data!));
+                List<_AyahRegion> regions;
+                try {
+                  regions = _regions(jsonDecode(metadataSnapshot.data!));
+                } catch (error) {
+                  debugPrint('Mushaf ayah metadata parse failed: $error');
+                  return _errorView();
+                }
+                if (regions.isEmpty) return _errorView();
                 return FutureBuilder<Rect>(
                   future: _displayViewBox(svg, viewBox),
                   builder: (context, boundsSnapshot) {
                     final displayViewBox = boundsSnapshot.data;
+                    if (boundsSnapshot.hasError) return _errorView();
                     if (displayViewBox == null) {
                       return const Center(
                         child: CircularProgressIndicator(
@@ -325,6 +367,10 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
                                 color: Color(0xFF9B783E),
                               ),
                             ),
+                            errorBuilder: (context, error, stackTrace) {
+                              debugPrint('Mushaf SVG render failed: $error');
+                              return _errorView();
+                            },
                           ),
                         );
                       },

@@ -343,9 +343,6 @@ class AppState extends ChangeNotifier {
     _startClock();
     notifyListeners();
     unawaited(loadPrayerTimes());
-    if (onboardingComplete)
-      unawaited(
-          ReviewService.instance.maybeRequestReview(currentWeek: currentWeek));
   }
 
   void _startClock() {

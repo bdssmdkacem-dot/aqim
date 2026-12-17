@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../services/mushaf_page_cache.dart';
+import '../utils/svg_polygon_parser.dart';
 
 /// Full printed page with the upstream ayah hit-regions kept in the same
 /// coordinate system as the SVG artwork.
@@ -60,16 +61,8 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
       final surah = entry['surahNumber'];
       final ayah = entry['ayahNumber'];
       if (polygon is! String || surah is! int || ayah is! int) return null;
-      final values = RegExp(r'-?\d+(?:\.\d+)?')
-          .allMatches(polygon)
-          .map((m) => double.parse(m.group(0)!))
-          .toList(growable: false);
-      if (values.length < 6 || values.length.isOdd) return null;
-      final path = Path()..moveTo(values[0], values[1]);
-      for (var i = 2; i + 1 < values.length; i += 2) {
-        path.lineTo(values[i], values[i + 1]);
-      }
-      path.close();
+      final path = SvgPolygonParser.parse(polygon);
+      if (path == null) return null;
       return _AyahRegion(surah, ayah, path);
     }).whereType<_AyahRegion>().toList(growable: false);
   }

@@ -143,10 +143,27 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(_snapshot.total == 0 ? 'ابدأ بتسجيل العدد' : '${_snapshot.completed}',
-                style: const TextStyle(color: AppColors.ivory, fontSize: 30, fontWeight: FontWeight.w900)),
-              const Spacer(),
-              Text('$percent%', style: const TextStyle(color: AppColors.gold, fontSize: 24, fontWeight: FontWeight.w800)),
+              Expanded(
+                child: Text(
+                  _snapshot.total == 0 ? 'ابدأ بتسجيل العدد' : '${_snapshot.completed}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.ivory,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '$percent%',
+                style: const TextStyle(
+                  color: AppColors.gold,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -193,22 +210,47 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
         const SizedBox(height: 8),
         LinearProgressIndicator(value: progress.fraction, minHeight: 5, backgroundColor: Colors.white10, color: AppColors.success),
         const SizedBox(height: 10),
-        Row(children: [
-          Text('${progress.completed} / ${progress.total}', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
-          const Spacer(),
-          IconButton(
-            tooltip: 'تراجع عن آخر تسجيل',
-            visualDensity: VisualDensity.compact,
-            onPressed: !_saving && canUndo ? () => _run(() => _tracker!.undoLast(prayer)) : null,
-            icon: const Icon(Icons.undo_rounded, color: AppColors.goldSoft),
-          ),
-          OutlinedButton(onPressed: !_saving ? () => _editTotal(prayer) : null, child: const Text('تعديل العدد')),
-          const SizedBox(width: 6),
-          FilledButton.tonal(
-            onPressed: !_saving && progress.remaining > 0 ? () => _run(() => _tracker!.markCompleted(prayer)) : null,
-            child: const Text('قضيت صلاة'),
-          ),
-        ]),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${progress.completed} / ${progress.total}',
+                style: const TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'تراجع عن آخر تسجيل',
+              visualDensity: VisualDensity.compact,
+              onPressed: !_saving && canUndo
+                  ? () => _run(() => _tracker!.undoLast(prayer))
+                  : null,
+              icon: const Icon(Icons.undo_rounded, color: AppColors.goldSoft),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: !_saving ? () => _editTotal(prayer) : null,
+                child: const Text('تعديل العدد'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.tonal(
+                onPressed: !_saving && progress.remaining > 0
+                    ? () => _run(() => _tracker!.markCompleted(prayer))
+                    : null,
+                child: const Text('قضيت صلاة'),
+              ),
+            ),
+          ],
+        ),
       ]),
     );
   }

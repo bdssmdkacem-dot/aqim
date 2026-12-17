@@ -188,6 +188,13 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
     ],
   );
 
+  String _estimatedDuration(int days) {
+    if (days == 1) return 'يوم واحد';
+    if (days == 2) return 'يومان';
+    if (days <= 10) return '$days أيام';
+    return '$days يوماً';
+  }
+
   Widget _dailyPlanCard() {
     final completedToday = _dailyPlan.completedToday(_snapshot);
     final remainingToday = _dailyPlan.remainingToday(_snapshot);
@@ -247,7 +254,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
               Text(
                 estimatedDays == null
                     ? 'ستظهر المدة التقديرية عند تفعيل الخطة.'
-                    : 'وفق هدفك الحالي، تحتاج إلى نحو $estimatedDays يوماً.',
+                    : 'المدة التقديرية: ${_estimatedDuration(estimatedDays)} وفق هدفك الحالي.',
                 style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
               ),
               const SizedBox(height: 8),

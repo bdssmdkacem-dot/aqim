@@ -26,6 +26,8 @@ This checklist applies to the final signed release candidate. Automated success 
 ## Qada and privacy
 - [ ] Verify lifetime balances for all five prayers, editing, undo, and persistence
 - [ ] Verify daily target, today's progress, estimated days, pause/resume, and no unsolicited notifications
+- [ ] Verify commercial redistribution rights and attribution for all 76 bundled audio recordings in `docs/AUDIO_RIGHTS_REGISTER.md`; replace or exclude any unlicensed file
+- [ ] Verify Quran SVG artwork provenance and KFQC digital-use terms, plus CC BY 4.0 polygon-layer notice
 - [ ] Confirm qada records are not transmitted by the qada feature
 - [ ] Reconcile the privacy policy and Play Data safety form with actual location, ads, UMP, and network behavior
 

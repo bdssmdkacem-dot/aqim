@@ -58,6 +58,11 @@ void main() {
     await tester.enterText(find.byType(TextFormField), '2');
     await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
     await tester.pumpAndSettle();
+    // Allow the dialog route to finish its exit transition and the async
+    // SharedPreferences write to complete before scrolling the parent list.
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListView), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('2 متبقية'),

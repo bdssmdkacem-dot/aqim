@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -32,6 +33,7 @@ class MushafPageArtwork extends StatefulWidget {
 class _MushafPageArtworkState extends State<MushafPageArtwork> {
   late Future<MushafPageFiles> _future;
   (int, int)? _pressedAyah;
+  static final Map<String, Future<Rect>> _openingPageBounds = {};
 
   @override
   void initState() {
@@ -79,6 +81,82 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
     if (x == null || y == null || width == null || height == null ||
         width <= 0 || height <= 0) return null;
     return Rect.fromLTWH(x, y, width, height);
+  }
+
+  Future<Rect> _displayViewBox(String svg, Rect declared) {
+    if (widget.page > 2) return Future.value(declared);
+    final key = '${widget.riwaya}:${widget.page}';
+    return _openingPageBounds.putIfAbsent(
+      key,
+      () => _measureInkBounds(svg, declared),
+    );
+  }
+
+  Future<Rect> _measureInkBounds(String svg, Rect declared) async {
+    ui.Picture? picture;
+    ui.Image? image;
+    try {
+      final info = await vg.loadPicture(SvgStringLoader(svg), null);
+      picture = info.picture;
+      final width = info.size.width.round().clamp(1, 2048);
+      final height = info.size.height.round().clamp(1, 2048);
+      image = await picture.toImage(width, height);
+      final bytes = await image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      );
+      if (bytes == null) return declared;
+
+      var minX = width;
+      var minY = height;
+      var maxX = -1;
+      var maxY = -1;
+      final data = bytes.buffer.asUint8List(
+        bytes.offsetInBytes,
+        bytes.lengthInBytes,
+      );
+      for (var y = 0; y < height; y++) {
+        for (var x = 0; x < width; x++) {
+          final alpha = data[(y * width + x) * 4 + 3];
+          if (alpha > 8) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < minX || maxY < minY) return declared;
+
+      final scaleX = declared.width / width;
+      final scaleY = declared.height / height;
+      final ink = Rect.fromLTRB(
+        declared.left + minX * scaleX,
+        declared.top + minY * scaleY,
+        declared.left + (maxX + 1) * scaleX,
+        declared.top + (maxY + 1) * scaleY,
+      );
+      final padding = math.max(ink.width, ink.height) * 0.04;
+      return ink.inflate(padding);
+    } catch (error) {
+      debugPrint('Mushaf opening-page ink bounds failed: $error');
+      return declared;
+    } finally {
+      image?.dispose();
+      picture?.dispose();
+    }
+  }
+
+  String _svgWithViewBox(String svg, Rect viewBox) {
+    final value = [
+      viewBox.left,
+      viewBox.top,
+      viewBox.width,
+      viewBox.height,
+    ].map((number) => number.toStringAsFixed(4)).join(' ');
+    return svg.replaceFirst(
+      RegExp(r'viewBox\\s*=\\s*["\\x27][^"\\x27]+["\\x27]'),
+      'viewBox="$value"',
+    );
   }
 
   (int, int)? _hit(
@@ -193,49 +271,63 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
                   );
                 }
                 final regions = _regions(jsonDecode(metadataSnapshot.data!));
-                return LayoutBuilder(
-                  builder: (context, constraints) {
-                    final size = Size(
-                      constraints.maxWidth,
-                      constraints.maxHeight,
-                    );
-                    return GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTapDown: (details) {
-                        _pressedAyah = _hit(
-                          details.localPosition,
-                          size,
-                          viewBox,
-                          regions,
+                return FutureBuilder<Rect>(
+                  future: _displayViewBox(svg, viewBox),
+                  builder: (context, boundsSnapshot) {
+                    final displayViewBox = boundsSnapshot.data;
+                    if (displayViewBox == null) {
+                      return const Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF9B783E),
+                        ),
+                      );
+                    }
+                    final displaySvg = _svgWithViewBox(svg, displayViewBox);
+                    return LayoutBuilder(
+                      builder: (context, constraints) {
+                        final size = Size(
+                          constraints.maxWidth,
+                          constraints.maxHeight,
+                        );
+                        return GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapDown: (details) {
+                            _pressedAyah = _hit(
+                              details.localPosition,
+                              size,
+                              displayViewBox,
+                              regions,
+                            );
+                          },
+                          onTap: () {
+                            final hit = _pressedAyah;
+                            _pressedAyah = null;
+                            if (hit == null) {
+                              widget.onEmptyTap?.call();
+                            } else {
+                              widget.onAyahTap?.call(hit.$1, hit.$2);
+                            }
+                          },
+                          onLongPress: () {
+                            final hit = _pressedAyah;
+                            if (hit != null) {
+                              widget.onAyahLongPress?.call(hit.$1, hit.$2);
+                            }
+                          },
+                          child: SvgPicture.string(
+                            displaySvg,
+                            width: size.width,
+                            height: size.height,
+                            fit: BoxFit.contain,
+                            alignment: Alignment.center,
+                            placeholderBuilder: (_) => const Center(
+                              child: CircularProgressIndicator(
+                                color: Color(0xFF9B783E),
+                              ),
+                            ),
+                          ),
                         );
                       },
-                      onTap: () {
-                        final hit = _pressedAyah;
-                        _pressedAyah = null;
-                        if (hit == null) {
-                          widget.onEmptyTap?.call();
-                        } else {
-                          widget.onAyahTap?.call(hit.$1, hit.$2);
-                        }
-                      },
-                      onLongPress: () {
-                        final hit = _pressedAyah;
-                        if (hit != null) {
-                          widget.onAyahLongPress?.call(hit.$1, hit.$2);
-                        }
-                      },
-                      child: SvgPicture.file(
-                        files.svg,
-                        width: size.width,
-                        height: size.height,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.center,
-                        placeholderBuilder: (_) => const Center(
-                          child: CircularProgressIndicator(
-                            color: Color(0xFF9B783E),
-                          ),
-                        ),
-                      ),
                     );
                   },
                 );

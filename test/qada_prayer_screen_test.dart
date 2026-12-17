@@ -28,9 +28,13 @@ void main() {
       260,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('صلاة الفجر'), findsOneWidget);
-    expect(find.text('صلاة الظهر'), findsOneWidget);
-    for (final prayerName in ['صلاة العصر', 'صلاة المغرب', 'صلاة العشاء']) {
+    for (final prayerName in [
+      'صلاة الفجر',
+      'صلاة الظهر',
+      'صلاة العصر',
+      'صلاة المغرب',
+      'صلاة العشاء',
+    ]) {
       await tester.scrollUntilVisible(
         find.text(prayerName),
         260,
@@ -55,6 +59,11 @@ void main() {
 
     expect(find.textContaining('جميع الصلوات التي فاتتك عبر السنوات'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('تعديل العدد').first,
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.scrollUntilVisible(
       find.text('تعديل العدد').first,
       260,
@@ -105,6 +114,11 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: QadaPrayerScreen()));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('تعديل العدد').first,
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('تعديل العدد').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '6');
@@ -135,6 +149,11 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: QadaPrayerScreen()));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('تعديل العدد').first,
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('تعديل العدد').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '3');

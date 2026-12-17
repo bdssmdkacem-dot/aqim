@@ -2,8 +2,11 @@
 
 ## Quran.ws Quran SVG Mushaf pages
 
-Aqim downloads individual Hafs and Warsh SVG Mushaf pages from the immutable
-Quran.ws release `v1.1.1` at `https://cdn.quran.ws/svg/pages/v1.1.1`.
+Aqim downloads individual Hafs and Warsh SVG Mushaf pages and their ayah
+hit-region metadata from the immutable Quran.ws release `v1.1.1`:
+
+`https://cdn.quran.ws/svg/pages/v1.1.1/{hafs-kfqc,warsh-kfqc}/NNN.svg`
+`https://cdn.quran.ws/svg/pages/v1.1.1/{hafs-kfqc,warsh-kfqc}/NNN.json`
 
 Upstream project: https://github.com/quran-ws/quran-svg
 
@@ -22,6 +25,6 @@ authoritative references for the complete terms:
 - https://github.com/quran-ws/quran-svg/blob/main/NOTICE.md
 - https://quran.ws/docs/reference/licensing/
 
-Aqim uses the source artwork as read-only page images. The Qur'anic text and
-page artwork are not modified; the first two opening pages are only cropped
-to the visible page bounds for single-page mobile display.
+Aqim preserves the original SVG page artwork and its viewBox without cropping
+or re-typesetting. The JSON polygon layer is used only to map a touch position
+to the corresponding surah and ayah.

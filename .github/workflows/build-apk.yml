@@ -9,6 +9,7 @@ on:
       - feat/quran-visual-identity
       - feat/mushaf-svg-offline-pages
       - feat/commercial-quality-hardening
+      - feat/mushaf-svg-offline-pages-final
   pull_request:
     branches:
       - main

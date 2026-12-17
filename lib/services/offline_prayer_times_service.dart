@@ -3,6 +3,13 @@ import '../models/prayer.dart';
 
 /// يحسب أوقات الصلاة محليًا على الهاتف بلا إنترنت.
 class OfflinePrayerTimesService {
+  // AlAdhan calculation method 21 (Morocco): Fajr 19°, Isha 17°,
+  // with +5 minute adjustments for Dhuhr and Maghrib.
+  static const double _moroccoFajrAngle = 19.0;
+  static const double _moroccoIshaAngle = 17.0;
+  static const int _moroccoDhuhrAdjustmentMinutes = 5;
+  static const int _moroccoMaghribAdjustmentMinutes = 5;
+
   static Map<Prayer, DateTime>? calculateToday({
     required double latitude,
     required double longitude,
@@ -23,11 +30,13 @@ class OfflinePrayerTimesService {
       final localDate = DateTime(date.year, date.month, date.day);
       final jd = _julianDate(localDate.year, localDate.month, localDate.day);
       final sun = _sunPosition(jd);
-      final tzOffsetHours = DateTime.now().timeZoneOffset.inMinutes / 60.0;
+      // Use the offset for the requested local date, not today's offset.
+      // This matters when a scheduled date crosses a timezone/DST transition.
+      final tzOffsetHours = localDate.timeZoneOffset.inMinutes / 60.0;
       final dhuhrLocal =
           12 + tzOffsetHours - longitude / 15 - sun.equationOfTime;
-      final fajrH = _hourAngle(18.0, latitude, sun.declination);
-      final ishaH = _hourAngle(17.0, latitude, sun.declination);
+      final fajrH = _hourAngle(_moroccoFajrAngle, latitude, sun.declination);
+      final ishaH = _hourAngle(_moroccoIshaAngle, latitude, sun.declination);
       final maghribH = _hourAngle(0.833, latitude, sun.declination);
       final asrH = _asrHourAngle(latitude, sun.declination);
       if ([fajrH, ishaH, maghribH, asrH].contains(null)) return null;
@@ -40,9 +49,13 @@ class OfflinePrayerTimesService {
 
       return {
         Prayer.fajr: timeFromHours(dhuhrLocal - fajrH!),
-        Prayer.dhuhr: timeFromHours(dhuhrLocal),
+        Prayer.dhuhr: timeFromHours(
+          dhuhrLocal + _moroccoDhuhrAdjustmentMinutes / 60.0,
+        ),
         Prayer.asr: timeFromHours(dhuhrLocal + asrH!),
-        Prayer.maghrib: timeFromHours(dhuhrLocal + maghribH!),
+        Prayer.maghrib: timeFromHours(
+          dhuhrLocal + maghribH! + _moroccoMaghribAdjustmentMinutes / 60.0,
+        ),
         Prayer.isha: timeFromHours(dhuhrLocal + ishaH!),
       };
     } catch (_) {

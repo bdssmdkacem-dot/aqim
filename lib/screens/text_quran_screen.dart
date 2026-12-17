@@ -773,6 +773,7 @@ class _TextQuranScreenState extends State<TextQuranScreen> {
     ]),
   );
 
+  // ignore: unused_element
   Widget _body(QuranPage data) => Directionality(
     textDirection: TextDirection.rtl,
     child: ListView.builder(

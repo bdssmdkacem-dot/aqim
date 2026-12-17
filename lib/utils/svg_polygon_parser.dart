@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui';
 
 /// Parses the two polygon encodings used by Quran.ws:

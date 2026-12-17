@@ -96,6 +96,33 @@ class QadaPrayerTracker {
     return _save(QadaSnapshot(prayers: updated, events: snapshot.events));
   }
 
+  /// Sets the outstanding lifetime balance, not the historical total.
+  /// Previously completed prayers remain recorded and are added back to total.
+  Future<QadaSnapshot> setRemaining(QadaPrayer prayer, int remaining) async {
+    if (remaining < 0 || remaining > 1000000) {
+      throw ArgumentError.value(
+        remaining,
+        'remaining',
+        'Must be between 0 and 1,000,000',
+      );
+    }
+    final snapshot = load();
+    final current = snapshot.prayers[prayer]!;
+    if (remaining > 1000000 - current.completed) {
+      throw ArgumentError.value(
+        remaining,
+        'remaining',
+        'Outstanding plus completed prayers cannot exceed 1,000,000',
+      );
+    }
+    final updated = Map<QadaPrayer, QadaPrayerProgress>.from(snapshot.prayers)
+      ..[prayer] = QadaPrayerProgress(
+        total: current.completed + remaining,
+        completed: current.completed,
+      );
+    return _save(QadaSnapshot(prayers: updated, events: snapshot.events));
+  }
+
   Future<QadaSnapshot> markCompleted(QadaPrayer prayer, {DateTime? completedAt}) async {
     final snapshot = load();
     final current = snapshot.prayers[prayer]!;

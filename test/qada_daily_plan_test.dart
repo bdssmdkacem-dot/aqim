@@ -32,7 +32,7 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     final tracker = QadaPrayerTracker(preferences);
     final now = DateTime(2026, 12, 17, 18);
-    await tracker.setRemaining(QadaPrayer.fajr, 10);
+    await tracker.setRemaining(QadaPrayer.fajr, 13);
     await tracker.markCompleted(
       QadaPrayer.fajr,
       completedAt: DateTime(2026, 12, 17, 7),

@@ -46,6 +46,17 @@ void main() {
     expect(method, isNot(contains('cancelAllStoredAlarms(context)')));
   });
 
+  test('refresh rejects incomplete API schedules before replacing alarms', () {
+    final source = File(
+      'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
+    ).readAsStringSync();
+
+    expect(source, contains('var validTimingCount = 0'));
+    expect(source, contains('if (hour !in 0..23 || minute !in 0..59) continue'));
+    expect(source, contains('validTimingCount++'));
+    expect(source, contains('if (validTimingCount != MAX_PRAYERS || newAlarms.isEmpty()) return'));
+  });
+
   test('refresh replaces stale safety alarms and restores tomorrow alarms', () {
     final source = File(
       'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',

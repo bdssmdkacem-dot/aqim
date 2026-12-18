@@ -31,7 +31,7 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Verify daily target, today's progress, estimated days, pause/resume, and no unsolicited notifications
 - [ ] Verify commercial redistribution rights and attribution for all 76 bundled audio recordings in `docs/AUDIO_RIGHTS_REGISTER.md`; replace or exclude any unlicensed file
 - [ ] Verify Quran SVG artwork provenance and KFQC digital-use terms, plus CC BY 4.0 polygon-layer notice
-- [ ] Verify the in-app Quran source page displays Tanzil, Quranpedia, Quran.ws, and KFQC provenance links; confirm the shipped Uthmani text remains verbatim from the pinned corpus commit
+- [ ] Verify the in-app Quran source page displays Tanzil copyright/CC BY 3.0 terms and source link, plus Quranpedia, Quran.ws, and KFQC provenance; confirm the shipped Uthmani text remains verbatim from the pinned corpus commit
 - [ ] Confirm the Warsh data version matches the reviewed Quranpedia release and its provenance is recorded
 - [ ] Confirm qada records are not transmitted by the qada feature
 - [ ] Reconcile the privacy policy and Play Data safety form with actual location, ads, UMP, and network behavior

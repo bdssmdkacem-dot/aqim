@@ -6,6 +6,7 @@ import 'package:audioplayers/audioplayers.dart';
 import '../services/quran_service.dart';
 import '../services/quran_audio_service.dart';
 import 'mushaf_quran_screen.dart';
+import '../widgets/mushaf_page_artwork.dart';
 import '../theme/app_theme.dart';
 
 class TextQuranScreen extends StatefulWidget {
@@ -772,11 +773,14 @@ class _TextQuranScreenState extends State<TextQuranScreen> {
     ]),
   );
 
-  Widget _body(QuranPage data) => Directionality(
+  // ignore: unused_element
+  Widget _body(QuranPage data, {bool compact = false}) => Directionality(
     textDirection: TextDirection.rtl,
     child: ListView.builder(
       key: PageStorageKey<String>('${riwaya.name}:${data.page}'),
-      padding: const EdgeInsets.fromLTRB(18, 82, 18, 84),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(18, 12, 18, 12)
+          : const EdgeInsets.fromLTRB(18, 82, 18, 84),
       itemCount: data.verses.length + 1,
       itemBuilder: (_, index) {
         if (index == 0) {
@@ -932,58 +936,187 @@ class _TextQuranScreenState extends State<TextQuranScreen> {
     if (selected != null && mounted) _go(selected);
   }
 
+  Widget _pageInfo(QuranPage? data) {
+    final verse = data?.verses.isNotEmpty == true ? data!.verses.first : null;
+    final hizbQuarter = verse?.hizbQuarter;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 3, 12, 5),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceDark,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.gold.withOpacity(.22)),
+      ),
+      child: Row(
+        textDirection: TextDirection.rtl,
+        children: [
+          Expanded(
+            child: Text(
+              'الصفحة ${_ar(page)} / ${_ar(pages)}  •  الجزء ${_ar(verse?.juz ?? 1)}  •  الحزب ${_ar(verse?.hizb ?? 1)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.cairo(
+                color: AppColors.gold,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          if (hizbQuarter != null)
+            Text(
+              'ربع ${_ar(((hizbQuarter - 1) % 4) + 1)}',
+              style: GoogleFonts.cairo(
+                color: AppColors.ivory,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          if (data != null) ...[
+            const SizedBox(width: 8),
+            Text(
+              data.surahName,
+              style: GoogleFonts.amiri(
+                color: AppColors.ivory,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<QuranVerse?> _resolveArtworkAyah(int surah, int ayah) async {
+    try {
+      return await service.fetchVerse(surah, ayah, riwaya: mode);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر تحديد الآية في بيانات الرواية.')),
+        );
+      }
+      debugPrint('Mushaf ayah lookup failed for $surah:$ayah: $e');
+      return null;
+    }
+  }
+
+  Future<void> _onArtworkAyahTap(int surah, int ayah) async {
+    final verse = await _resolveArtworkAyah(surah, ayah);
+    if (verse != null && mounted) await _playAyah(verse);
+  }
+
+  Future<void> _onArtworkAyahLongPress(int surah, int ayah) async {
+    final verse = await _resolveArtworkAyah(surah, ayah);
+    if (verse != null && mounted) await _tafsir(verse);
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.ink,
     body: SafeArea(
-      child: Stack(children: [
-        PageView.builder(
-          controller: controller,
-          reverse: true,
-          itemCount: pages,
-          onPageChanged: (i) async {
-            page = i + 1;
-            if (mounted) setState(() {});
-            await _load(page);
-            await _save();
-          },
-          itemBuilder: (_, i) {
-            final data = _data(i + 1);
-            if (data == null) {
-              _load(i + 1);
-              return const Center(
-                  child: CircularProgressIndicator(color: AppColors.gold));
-            }
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => controls = !controls),
-              child: _body(data),
-            );
-          },
-        ),
-        if (error != null)
-          Positioned(
-            top: 70, left: 18, right: 18,
-            child: Material(
-              color: Colors.red.withOpacity(.88),
-              borderRadius: BorderRadius.circular(12),
-              child: ListTile(
-                dense: true,
-                title: Text(error!,
-                    style: const TextStyle(color: Colors.white, fontSize: 11)),
-                trailing: IconButton(
-                  icon: const Icon(Icons.refresh, color: Colors.white),
-                  onPressed: () => _load(page),
+      child: Column(
+        children: [
+          if (controls)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 3),
+              child: _top(),
+            ),
+          Expanded(
+            child: PageView.builder(
+              controller: controller,
+              reverse: true,
+              itemCount: pages,
+              onPageChanged: (i) async {
+                page = i + 1;
+                if (mounted) setState(() {});
+                await _load(page);
+                await _save();
+              },
+              itemBuilder: (_, i) {
+                final pageNumber = i + 1;
+                if (_data(pageNumber) == null) _load(pageNumber);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  child: MushafPageArtwork(
+                    riwaya: riwaya.name,
+                    page: pageNumber,
+                    onAyahTap: _onArtworkAyahTap,
+                    onAyahLongPress: _onArtworkAyahLongPress,
+                    onEmptyTap: () {
+                      if (mounted) setState(() => controls = !controls);
+                    },
+                    offlineFallback: () {
+                      final data = _data(pageNumber);
+                      if (data == null) {
+                        return const Center(
+                          child: CircularProgressIndicator(color: AppColors.gold),
+                        );
+                      }
+                      return Column(
+                        children: [
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceDark,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'عرض نصي دون إنترنت — ستظهر صفحة المصحف الأصلية بعد تحميلها.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: AppColors.goldSoft, fontSize: 10),
+                                  ),
+                                ),
+                                if (!controls)
+                                  TextButton(
+                                    onPressed: () {
+                                      if (mounted) setState(() => controls = true);
+                                    },
+                                    child: const Text('الأدوات'),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Expanded(child: _body(data, compact: true)),
+                        ],
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+              child: Material(
+                color: Colors.red.withOpacity(.88),
+                borderRadius: BorderRadius.circular(10),
+                child: ListTile(
+                  dense: true,
+                  title: Text(error!,
+                      style: const TextStyle(color: Colors.white, fontSize: 11)),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.refresh, color: Colors.white),
+                    onPressed: () => _load(page),
+                  ),
                 ),
               ),
             ),
-          ),
-        if (controls) ...[
-          Positioned(top: 8, left: 8, right: 8, child: _top()),
-          if (_data(page) != null)
-            Positioned(bottom: 10, left: 12, right: 12, child: _audioBar(_data(page)!)),
+          _pageInfo(_data(page)),
+          if (controls && _data(page) != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+              child: _audioBar(_data(page)!),
+            ),
         ],
-      ]),
+      ),
     ),
   );
 

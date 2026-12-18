@@ -29,6 +29,33 @@ Aqim preserves the original SVG page artwork and its viewBox without cropping
 or re-typesetting. The JSON polygon layer is used only to map a touch position
 to the corresponding surah and ayah.
 
+## Tanzil Uthmani Quran text
+
+The Hafs Uthmani text is sourced from the Tanzil Project, Uthmani Version 1.1,
+through the verbatim mirror in the dotquran/corpus repository. The source
+corpus is pinned to commit
+`c23f5cec2e95e253dc450bd0f34d09e37ba40fac` so builds do not silently change
+the source revision. Aqim preserves the Quran text verbatim and does not
+normalize or rewrite it.
+
+Tanzil requires its source to be clearly identified in the app and a link to
+https://tanzil.net so users can track text updates. Its copyright and terms
+must accompany the text in the shipped product:
+
+- https://tanzil.net/docs/Text_License
+- https://tanzil.net/pub/download/
+
+## Quranpedia Warsh Quran text
+
+The Warsh text is prepared from Quranpedia's official Mushaf 4 dump
+(`mushafs-4.json.gz`). The build verifies dump version `2026-12-16` and
+fails closed if the upstream version changes before it has been reviewed.
+Quranpedia states that use inside apps does not require attribution; this
+notice is retained for provenance and auditability.
+
+- https://quranpedia.net/dumps
+- https://quranpedia.net/dumps/manifest.json
+
 ## OpenStreetMap data
 
 Aqim uses OpenStreetMap data through the Overpass API for nearby-mosque

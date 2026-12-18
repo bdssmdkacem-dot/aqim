@@ -240,6 +240,7 @@ object AdhanAlarmScheduler {
                 prefs.getString(KEY_PREFIX + id + KEY_SOUND, null)?.trim()
             }
             val newAlarms = mutableListOf<AlarmData>()
+            var validTimingCount = 0
 
             for (i in 0 until MAX_PRAYERS) {
                 val timeText = timings.optString(prayerKeys[i]).substringBefore(" ")
@@ -247,6 +248,8 @@ object AdhanAlarmScheduler {
                 if (parts.size < 2) continue
                 val hour = parts[0].toIntOrNull() ?: continue
                 val minute = parts[1].toIntOrNull() ?: continue
+                if (hour !in 0..23 || minute !in 0..59) continue
+                validTimingCount++
 
                 val prayerCalendar = calendar.clone() as Calendar
                 prayerCalendar.set(Calendar.HOUR_OF_DAY, hour)
@@ -275,10 +278,10 @@ object AdhanAlarmScheduler {
                 newAlarms += AlarmData(id, timeMillis, sound, title, body, notificationId)
             }
 
-            // Never destroy valid stored alarms because a refresh returned no future
-            // prayer (for example, because the target date is already past or the
-            // response was incomplete). The next maintenance cycle will retry.
-            if (newAlarms.isEmpty()) return
+            // Never replace a complete stored schedule with a partial API response.
+            // A missing or malformed prayer time must not silently remove that prayer's
+            // already scheduled alarm. The next maintenance cycle will retry.
+            if (validTimingCount != MAX_PRAYERS || newAlarms.isEmpty()) return
 
             // Replace the complete set atomically at the scheduling level. This
             // removes stale next-day safety alarms so they cannot fire again an

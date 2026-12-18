@@ -10,6 +10,7 @@ import 'qibla_screen.dart';
 import 'qada_prayer_screen.dart';
 import 'quran_audio_screen.dart';
 import 'week_report_screen.dart';
+import 'quran_sources_screen.dart';
 
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
@@ -79,6 +80,12 @@ class _MoreScreenState extends State<MoreScreen> {
                 subtitle: '17 قارئًا • حفص وورش',
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => const QuranAudioScreen()))),
+            _MenuTile(
+                icon: Icons.verified_outlined,
+                title: 'مصادر القرآن والتوثيق',
+                subtitle: 'مصادر النصوص وصفحات المصحف',
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const QuranSourcesScreen()))),
             _MenuTile(
                 icon: Icons.family_restroom_rounded,
                 title: 'شارك التطبيق مع عائلتك',

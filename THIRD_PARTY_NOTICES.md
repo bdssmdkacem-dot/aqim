@@ -41,4 +41,4 @@ License (ODbL).
 
 - Copyright and licence: https://www.openstreetmap.org/copyright
 - Attribution guidelines: https://osmfoundation.org/wiki/Licence/Attribution_Guidelines
-- Nominatim usage policy: https://operations.nominatim.org/policies/nominatim/
+- Nominatim usage policy: https://operations.osmfoundation.org/policies/nominatim/

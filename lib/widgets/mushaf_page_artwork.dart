@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -35,7 +34,6 @@ class MushafPageArtwork extends StatefulWidget {
 class _MushafPageArtworkState extends State<MushafPageArtwork> {
   late Future<MushafPageFiles> _future;
   (int, int)? _pressedAyah;
-  static final Map<String, Future<Rect>> _openingPageBounds = {};
 
   @override
   void initState() {
@@ -154,81 +152,10 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
     return Rect.fromLTWH(x, y, width, height);
   }
 
-  Future<Rect> _displayViewBox(String svg, Rect declared) {
-    if (widget.page > 2) return Future.value(declared);
-    final key = '${widget.riwaya}:${widget.page}';
-    return _openingPageBounds.putIfAbsent(
-      key,
-      () => _measureInkBounds(svg, declared),
-    );
-  }
+  Future<Rect> _displayViewBox(String svg, Rect declared) =>
+      Future.value(declared);
 
-  Future<Rect> _measureInkBounds(String svg, Rect declared) async {
-    ui.Picture? picture;
-    ui.Image? image;
-    try {
-      final info = await vg.loadPicture(SvgStringLoader(svg), null);
-      picture = info.picture;
-      final width = info.size.width.round().clamp(1, 2048).toInt();
-      final height = info.size.height.round().clamp(1, 2048).toInt();
-      image = await picture.toImage(width, height);
-      final bytes = await image.toByteData(
-        format: ui.ImageByteFormat.rawRgba,
-      );
-      if (bytes == null) return declared;
-
-      var minX = width;
-      var minY = height;
-      var maxX = -1;
-      var maxY = -1;
-      final data = bytes.buffer.asUint8List(
-        bytes.offsetInBytes,
-        bytes.lengthInBytes,
-      );
-      for (var y = 0; y < height; y++) {
-        for (var x = 0; x < width; x++) {
-          final alpha = data[(y * width + x) * 4 + 3];
-          if (alpha > 8) {
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-          }
-        }
-      }
-      if (maxX < minX || maxY < minY) return declared;
-
-      final scaleX = declared.width / width;
-      final scaleY = declared.height / height;
-      final ink = Rect.fromLTRB(
-        declared.left + minX * scaleX,
-        declared.top + minY * scaleY,
-        declared.left + (maxX + 1) * scaleX,
-        declared.top + (maxY + 1) * scaleY,
-      );
-      final padding = math.max(ink.width, ink.height) * 0.04;
-      return ink.inflate(padding);
-    } catch (error) {
-      debugPrint('Mushaf opening-page ink bounds failed: $error');
-      return declared;
-    } finally {
-      image?.dispose();
-      picture?.dispose();
-    }
-  }
-
-  String _svgWithViewBox(String svg, Rect viewBox) {
-    final value = [
-      viewBox.left,
-      viewBox.top,
-      viewBox.width,
-      viewBox.height,
-    ].map((number) => number.toStringAsFixed(4)).join(' ');
-    return svg.replaceFirst(
-      RegExp(r'viewBox\s*=\s*["\x27][^"\x27]+["\x27]'),
-      'viewBox="$value"',
-    );
-  }
+  String _svgWithViewBox(String svg, Rect viewBox) => svg;
 
   (int, int)? _hit(
     Offset point,

@@ -18,9 +18,11 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Compare prayer times in Morocco and a non-Morocco timezone, online and offline
 - [ ] Verify local-date rollover, DST/timezone changes, and estimated-time labeling
 - [ ] Verify Adhan refresh, next-day scheduling, reboot restoration, connectivity loss, and no duplicate playback
+- [ ] Verify an incomplete or malformed AlAdhan response never replaces a complete stored alarm schedule
 
 ## Quran
 - [ ] Verify Hafs and Warsh page rendering on pages 1, 2, 3, a surah transition, a juz/hizb boundary, and a late page
+- [ ] Verify opening pages 1–2 are fitted as single printed pages without clipping ornaments or misaligning ayah hit regions
 - [ ] Verify SVG fit, ayah tap/long-press mapping, reciter selection, audio, search, and surah navigation
 - [ ] Verify first-download behavior, offline reopen, text fallback, corrupt-cache recovery, and retry
 

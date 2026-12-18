@@ -38,8 +38,9 @@ class QuranSourcesScreen extends StatelessWidget {
             const SizedBox(height: 18),
             _SourceCard(
               title: 'Tanzil Project — نص حفص العثماني',
-              detail: 'الإصدار 1.1. النص منقول كما هو دون تعديل. '
-                  'يمكنك زيارة المصدر لمتابعة تحديثات النص.',
+              detail: 'نص حفص العثماني، الإصدار 1.1. © 2007–2021 Tanzil Project، '
+                  'برخصة CC BY 3.0. يُحفظ النص كما هو دون تغيير، '
+                  'ويمكنك زيارة المصدر لمتابعة التحديثات.',
               url: 'https://tanzil.net',
               onOpen: () => _open(context, 'https://tanzil.net'),
             ),

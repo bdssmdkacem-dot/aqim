@@ -7,12 +7,20 @@ class QuranSourcesScreen extends StatelessWidget {
   const QuranSourcesScreen({super.key});
 
   Future<void> _open(BuildContext context, String value) async {
-    final uri = Uri.parse(value);
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!opened && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر فتح رابط المصدر الآن.')),
-      );
+    try {
+      final uri = Uri.parse(value);
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر فتح رابط المصدر الآن.')),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر فتح رابط المصدر الآن.')),
+        );
+      }
     }
   }
 

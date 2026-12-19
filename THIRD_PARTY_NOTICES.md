@@ -48,7 +48,7 @@ must accompany the text in the shipped product:
 ## Quranpedia Warsh Quran text
 
 The Warsh text is prepared from Quranpedia's official Mushaf 4 dump
-(`mushafs-4.json.gz`). The build verifies dump version `2026-12-16` and
+(`mushafs-4.json.gz`). The build verifies dump version `2026-12-19` and
 fails closed if the upstream version changes before it has been reviewed.
 Quranpedia states that use inside apps does not require attribution; this
 notice is retained for provenance and auditability.

@@ -20,8 +20,13 @@ void main() {
     expect(missedReasons, contains('أفضل عدم تحديد السبب'));
     await state.markMissed(Prayer.isha, 'أفضل عدم تحديد السبب');
 
-    expect(tracker.load().prayers[QadaPrayer.isha]!.remaining, 1);
+    expect(tracker.load().prayers[QadaPrayer.isha]!.remaining, 0);
     expect(state.todayReasons[Prayer.isha], 'أفضل عدم تحديد السبب');
+
+    await state.markQada(Prayer.isha);
+    final completed = tracker.load().prayers[QadaPrayer.isha]!;
+    expect(completed.total, 1);
+    expect(completed.completed, 1);
   });
 
   test('confirming a missed prayer adds it once and qada completion closes it',
@@ -30,7 +35,7 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     final tracker = QadaPrayerTracker(preferences);
 
-    await state.markMissed(Prayer.fajr, 'انشغال');
+    await state.markMissed(Prayer.fajr, 'انشغال', addToQada: true);
     expect(tracker.load().prayers[QadaPrayer.fajr]!.remaining, 1);
 
     await state.markMissed(Prayer.fajr, 'انشغال');

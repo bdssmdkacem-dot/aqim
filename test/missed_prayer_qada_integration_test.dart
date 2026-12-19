@@ -45,6 +45,21 @@ void main() {
     expect(tracker.load().prayers[QadaPrayer.fajr]!.completed, 1);
   });
 
+  test('confirming a previously missed prayer as performed closes its qada entry',
+      () async {
+    final state = AppState();
+    final preferences = await SharedPreferences.getInstance();
+    final tracker = QadaPrayerTracker(preferences);
+
+    await state.markMissed(Prayer.dhuhr, 'نسيت');
+    await state.markDone(Prayer.dhuhr);
+
+    final progress = tracker.load().prayers[QadaPrayer.dhuhr]!;
+    expect(progress.total, 1);
+    expect(progress.completed, 1);
+    expect(progress.remaining, 0);
+  });
+
   test('marking an already completed prayer does not create qada debt', () async {
     final state = AppState();
     final preferences = await SharedPreferences.getInstance();

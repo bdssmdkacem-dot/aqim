@@ -228,7 +228,7 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
       viewBox.height.toStringAsFixed(4),
     ].join(' ');
     return svg.replaceFirst(
-      RegExp(r'viewBox\\s*=\\s*["\\x27][^"\\x27]*["\\x27]'),
+      RegExp(r'viewBox\s*=\s*["\x27][^"\x27]*["\x27]'),
       'viewBox="$value"',
     );
   }

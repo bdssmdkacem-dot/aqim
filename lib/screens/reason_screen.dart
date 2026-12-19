@@ -18,6 +18,31 @@ class _ReasonScreenState extends State<ReasonScreen> {
   String? picked;
   bool _saving = false;
 
+  Future<void> _saveMissed({required bool addToQada}) async {
+    final reason = picked;
+    if (reason == null || _saving) return;
+    setState(() => _saving = true);
+    try {
+      await context.read<AppState>().markMissed(
+        widget.prayer,
+        reason,
+        addToQada: addToQada,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const MainShell()),
+        (route) => false,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذّر حفظ الصلاة. حاول مرة أخرى.')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -51,28 +76,7 @@ class _ReasonScreenState extends State<ReasonScreen> {
                   ),
                   onPressed: _saving
                       ? null
-                      : () async {
-                          setState(() {
-                            picked = r;
-                            _saving = true;
-                          });
-                          try {
-                            await context.read<AppState>().markMissed(
-                                  widget.prayer,
-                                  r,
-                                );
-                          } catch (_) {
-                            if (!mounted) return;
-                            setState(() => picked = null);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('تعذّر حفظ الصلاة في رصيد القضاء. حاول مرة أخرى.'),
-                              ),
-                            );
-                          } finally {
-                            if (mounted) setState(() => _saving = false);
-                          }
-                        },
+                      : () => setState(() => picked = r),
                   child:
                       Align(alignment: Alignment.centerRight, child: Text(r)),
                 ),
@@ -95,13 +99,25 @@ class _ReasonScreenState extends State<ReasonScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
-              ElevatedButton(
-                onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const MainShell()),
-                  (route) => false,
+              const SizedBox(height: 8),
+              const Text(
+                'يمكنك تسجيل الفوات فقط، أو إضافتها إلى رصيد القضاء إذا كانت داخلة في رصيدك. أقم أداة متابعة ولا يصدر حكماً شرعياً.',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontSize: 11,
+                  height: 1.6,
                 ),
-                child: const Text('حسنًا'),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: _saving ? null : () => _saveMissed(addToQada: false),
+                child: const Text('تسجيل الفوات فقط'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : () => _saveMissed(addToQada: true),
+                icon: const Icon(Icons.playlist_add_check_rounded),
+                label: const Text('إضافتها إلى رصيد القضاء'),
               ),
             ],
           ],

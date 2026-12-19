@@ -63,10 +63,10 @@ class QuranSourcesScreen extends StatelessWidget {
               title: 'Quran.ws — صفحات المصحف ومواضع الآيات',
               detail: 'صفحات SVG وبيانات مواضع الآيات لروايتي حفص وورش. '
                   'العمل الفني الأصلي من مجمع الملك فهد لطباعة المصحف الشريف.',
-              url: 'https://quran.ws/docs/reference/quran-svg/',
+              url: 'https://quran.ws/docs/reference/licensing/',
               onOpen: () => _open(
                 context,
-                'https://quran.ws/docs/reference/quran-svg/',
+                'https://quran.ws/docs/reference/licensing/',
               ),
             ),
             _SourceCard(

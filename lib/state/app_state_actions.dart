@@ -57,12 +57,26 @@ extension AppStateActions on AppState {
     // Never increment the miss tally twice for the same current missed state.
     if (todayStatus[prayer] == PrayerStatus.missed) return;
 
+    final previousStatus = todayStatus[prayer] ?? PrayerStatus.pending;
+    final previousReason = todayReasons[prayer];
+    final previousTally = missTally[prayer] ?? 0;
     todayStatus[prayer] = PrayerStatus.missed;
     todayReasons[prayer] = reason;
-    missTally[prayer] = (missTally[prayer] ?? 0) + 1;
-    final preferences = await SharedPreferences.getInstance();
-    await QadaPrayerTracker(preferences).recordMissed(_qadaPrayer(prayer));
-    await _persistActions();
+    missTally[prayer] = previousTally + 1;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await QadaPrayerTracker(preferences).recordMissed(_qadaPrayer(prayer));
+      await _persistActions();
+    } catch (_) {
+      todayStatus[prayer] = previousStatus;
+      if (previousReason == null) {
+        todayReasons.remove(prayer);
+      } else {
+        todayReasons[prayer] = previousReason;
+      }
+      missTally[prayer] = previousTally;
+      rethrow;
+    }
 
     // Create the inbox card at the moment the prayer becomes missed, rather
     // than waiting for the user to open the bell.

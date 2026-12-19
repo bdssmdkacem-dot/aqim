@@ -713,6 +713,7 @@ class NotificationService {
   Future<void> scheduleQadaDailyReminder({
     required int hour,
     required int minute,
+    bool skipToday = false,
   }) async {
     await init();
     await _plugin.cancel(id: _qadaDailyReminderId);
@@ -734,7 +735,7 @@ class NotificationService {
       hour,
       minute,
     );
-    if (!first.isAfter(now)) {
+    if (skipToday || !first.isAfter(now)) {
       first = first.add(const Duration(days: 1));
     }
 

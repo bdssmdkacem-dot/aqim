@@ -25,14 +25,18 @@ class OfflinePrayerTimesService {
     required DateTime date,
     required double latitude,
     required double longitude,
+    Duration? timezoneOffsetOverride,
   }) {
     try {
       final localDate = DateTime(date.year, date.month, date.day);
       final jd = _julianDate(localDate.year, localDate.month, localDate.day);
       final sun = _sunPosition(jd);
-      // Use the offset for the requested local date, not today's offset.
-      // This matters when a scheduled date crosses a timezone/DST transition.
-      final tzOffsetHours = localDate.timeZoneOffset.inMinutes / 60.0;
+      // Use the local-noon offset for the requested date. Morocco's DST
+      // transition can happen before Fajr; midnight may still carry the old
+      // GMT+1 offset while the prayer times later that day use GMT+0.
+      final localNoon = DateTime(date.year, date.month, date.day, 12);
+      final tzOffsetHours =
+          (timezoneOffsetOverride ?? localNoon.timeZoneOffset).inMinutes / 60.0;
       final dhuhrLocal =
           12 + tzOffsetHours - longitude / 15 - sun.equationOfTime;
       final fajrH = _hourAngle(_moroccoFajrAngle, latitude, sun.declination);
@@ -44,7 +48,11 @@ class OfflinePrayerTimesService {
       DateTime timeFromHours(double hours) {
         final h = _fixHour(hours);
         final totalMinutes = (h * 60).round();
-        return localDate.add(Duration(minutes: totalMinutes));
+        final hour = totalMinutes ~/ 60;
+        final minute = totalMinutes % 60;
+        // Construct the local wall-clock time directly. Adding a 24-hour
+        // duration to midnight can shift every prayer by one hour on DST days.
+        return DateTime(date.year, date.month, date.day, hour, minute);
       }
 
       return {

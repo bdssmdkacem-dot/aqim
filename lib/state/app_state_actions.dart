@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/prayer.dart';
 import '../services/notification_inbox_service.dart';
 import '../services/notification_service.dart';
+import '../services/qada_prayer_tracker.dart';
 import 'app_state.dart';
 
 /// UI-facing actions kept separate from the core state implementation.
@@ -23,9 +24,14 @@ extension AppStateActions on AppState {
     notifyAppStateChanged();
   }
 
-  /// Marks a missed prayer as completed/qada exactly once.
+  /// Records an explicitly confirmed qada prayer exactly once, even when the
+  /// user confirms it directly from the post-prayer notification.
   Future<void> markQada(Prayer prayer) async {
-    if (todayStatus[prayer] != PrayerStatus.missed) return;
+    if (todayStatus[prayer] == PrayerStatus.done) return;
+    final preferences = await SharedPreferences.getInstance();
+    final tracker = QadaPrayerTracker(preferences);
+    await tracker.recordMissed(_qadaPrayer(prayer));
+    await tracker.completeRecordedMissed(_qadaPrayer(prayer));
     todayStatus[prayer] = PrayerStatus.done;
     todayReasons.remove(prayer);
     await _persistActions();
@@ -42,14 +48,43 @@ extension AppStateActions on AppState {
     await NotificationService.instance.cancelMissedPrayer(prayer);
   }
 
-  Future<void> markMissed(Prayer prayer, String reason) async {
+  Future<void> markMissed(
+    Prayer prayer,
+    String reason, {
+    bool addToQada = false,
+  }) async {
     // Never increment the miss tally twice for the same current missed state.
-    if (todayStatus[prayer] == PrayerStatus.missed) return;
+    // The user may still explicitly add that existing entry to the qada balance.
+    if (todayStatus[prayer] == PrayerStatus.missed) {
+      if (addToQada) {
+        final preferences = await SharedPreferences.getInstance();
+        await QadaPrayerTracker(preferences).recordMissed(_qadaPrayer(prayer));
+      }
+      return;
+    }
 
+    final previousStatus = todayStatus[prayer] ?? PrayerStatus.pending;
+    final previousReason = todayReasons[prayer];
+    final previousTally = missTally[prayer] ?? 0;
     todayStatus[prayer] = PrayerStatus.missed;
     todayReasons[prayer] = reason;
-    missTally[prayer] = (missTally[prayer] ?? 0) + 1;
-    await _persistActions();
+    missTally[prayer] = previousTally + 1;
+    try {
+      if (addToQada) {
+        final preferences = await SharedPreferences.getInstance();
+        await QadaPrayerTracker(preferences).recordMissed(_qadaPrayer(prayer));
+      }
+      await _persistActions();
+    } catch (_) {
+      todayStatus[prayer] = previousStatus;
+      if (previousReason == null) {
+        todayReasons.remove(prayer);
+      } else {
+        todayReasons[prayer] = previousReason;
+      }
+      missTally[prayer] = previousTally;
+      rethrow;
+    }
 
     // Create the inbox card at the moment the prayer becomes missed, rather
     // than waiting for the user to open the bell.
@@ -60,7 +95,7 @@ extension AppStateActions on AppState {
       id: 'missed-prayer-$dateKey-${prayer.name}',
       title: 'صلاة فائتة: ${prayer.arabicName}',
       body:
-          'فات وقت ${prayer.arabicName}. اضغط هنا للانتقال مباشرة إلى تسجيل القضاء.',
+          'سجّل حالتها، واختر إن كنت تريد إضافتها إلى رصيد القضاء.',
       createdAt: now,
     );
     notifyAppStateChanged();
@@ -150,6 +185,21 @@ extension AppStateActions on AppState {
   List<Prayer> get missedTodayPrayers => activePrayers
       .where((p) => todayStatus[p] == PrayerStatus.missed)
       .toList();
+
+  QadaPrayer _qadaPrayer(Prayer prayer) {
+    switch (prayer) {
+      case Prayer.fajr:
+        return QadaPrayer.fajr;
+      case Prayer.dhuhr:
+        return QadaPrayer.dhuhr;
+      case Prayer.asr:
+        return QadaPrayer.asr;
+      case Prayer.maghrib:
+        return QadaPrayer.maghrib;
+      case Prayer.isha:
+        return QadaPrayer.isha;
+    }
+  }
 
   Future<void> _persistActions() async {
     final prefs = await SharedPreferences.getInstance();

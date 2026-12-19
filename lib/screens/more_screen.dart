@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../ads/app_interstitial_ad.dart';
@@ -10,6 +11,7 @@ import 'qibla_screen.dart';
 import 'qada_prayer_screen.dart';
 import 'quran_audio_screen.dart';
 import 'week_report_screen.dart';
+import 'quran_sources_screen.dart';
 
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
@@ -79,6 +81,40 @@ class _MoreScreenState extends State<MoreScreen> {
                 subtitle: '17 قارئًا • حفص وورش',
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => const QuranAudioScreen()))),
+            _MenuTile(
+                icon: Icons.verified_outlined,
+                title: 'مصادر القرآن والتوثيق',
+                subtitle: 'مصادر النصوص وصفحات المصحف',
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const QuranSourcesScreen()))),
+            _MenuTile(
+                icon: Icons.privacy_tip_outlined,
+                title: 'سياسة الخصوصية',
+                subtitle: 'كيف يتعامل أقم مع بياناتك',
+                onTap: () async {
+                  final uri = Uri.parse('https://bdssmdkacem-dot.github.io/aqim/privacy.html');
+                  try {
+                    final opened = await launchUrl(
+                      uri,
+                      mode: LaunchMode.externalApplication,
+                    );
+                    if (!opened && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('تعذر فتح سياسة الخصوصية الآن.'),
+                        ),
+                      );
+                    }
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('تعذر فتح سياسة الخصوصية الآن.'),
+                        ),
+                      );
+                    }
+                  }
+                }),
             _MenuTile(
                 icon: Icons.family_restroom_rounded,
                 title: 'شارك التطبيق مع عائلتك',

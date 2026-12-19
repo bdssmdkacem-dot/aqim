@@ -67,6 +67,7 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
   bool _batteryReady = false;
   bool _checkingBattery = true;
   bool _prePrayerEnabled = true;
+  bool _missedCheckInEnabled = true;
   String _prePrayerMode = 'alarm';
   Set<String> _prePrayerPrayers = Prayer.values.map((p) => p.name).toSet();
   String _selectedAdhan = 'azan_maroc_1';
@@ -107,6 +108,8 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
     if (!mounted) return;
     setState(() {
       _prePrayerEnabled = prefs.getBool('pre_prayer_enabled') ?? true;
+      _missedCheckInEnabled =
+          prefs.getBool('missed_checkin_enabled') ?? true;
       _prePrayerMode = prefs.getString('pre_prayer_alert_mode') ?? 'alarm';
       _selectedAdhan = prefs.getString('adhan_sound') ?? 'azan_maroc_1';
       _selectedFajrAdhan = prefs.getString('adhan_fajr_sound') ?? 'azan-fajr';
@@ -117,6 +120,13 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
           : saved.toSet();
       _loadingAudio = false;
     });
+  }
+
+  Future<void> _setMissedCheckInEnabled(bool value) async {
+    setState(() => _missedCheckInEnabled = value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('missed_checkin_enabled', value);
+    if (mounted) await context.read<AppState>().loadPrayerTimes();
   }
 
   Future<void> _savePrePrayerSettings() async {
@@ -298,19 +308,33 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
                             state.updateReminderTiming(before: minutes)))
                     .toList()),
             const Divider(height: 28),
-            const Text('تذكير «هل صليت؟»',
-                style: TextStyle(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _afterOptions
-                    .map((minutes) => ChoiceChip(
-                        label: Text('$minutes د'),
-                        selected: state.afterMinutes == minutes,
-                        onSelected: (_) =>
-                            state.updateReminderTiming(after: minutes)))
-                    .toList()),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              value: _missedCheckInEnabled,
+              onChanged: _setMissedCheckInEnabled,
+              title: const Text('تذكير «هل صليت؟»',
+                  style: TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: const Text(
+                'إشعار واحد بعد وقت كل صلاة لتسجيل حالتها. اختر التأخير أو أوقفه متى شئت.',
+                style: TextStyle(fontSize: 12),
+              ),
+            ),
+            if (_missedCheckInEnabled) ...[
+              const SizedBox(height: 8),
+              const Text('متى يصلك التذكير؟',
+                  style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+              const SizedBox(height: 8),
+              Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _afterOptions
+                      .map((minutes) => ChoiceChip(
+                          label: Text('$minutes د'),
+                          selected: state.afterMinutes == minutes,
+                          onSelected: (_) =>
+                              state.updateReminderTiming(after: minutes)))
+                      .toList()),
+            ],
           ])));
 
   Widget _buildPrePrayerCard() => Card(

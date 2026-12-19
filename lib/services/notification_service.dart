@@ -11,6 +11,7 @@ import '../navigation/nav_key.dart';
 import '../screens/missed_prayer_response_screen.dart';
 import '../screens/pre_prayer_screen.dart';
 import '../screens/quran_screen.dart';
+import '../screens/qada_prayer_screen.dart';
 import 'religious_events_service.dart';
 import 'offline_prayer_times_service.dart';
 
@@ -42,6 +43,8 @@ class NotificationService {
   static const _quranMaghribId = 9005;
   static const _witrId = 9010;
   static const _religiousBaseId = 9200;
+  static const _qadaDailyReminderId = 9300;
+  static const _qadaPrefix = 'qada:';
 
   Future<void> init() {
     if (_initialized) return Future.value();
@@ -248,6 +251,8 @@ class NotificationService {
     final selectedPrePrayers = (prefs.getStringList('pre_prayer_prayers') ??
             Prayer.values.map((p) => p.name).toList())
         .toSet();
+    final missedCheckInEnabled =
+        prefs.getBool('missed_checkin_enabled') ?? true;
 
     for (final entry in realTimes.entries) {
       final prayer = entry.key;
@@ -283,13 +288,13 @@ class NotificationService {
             body: 'حيّ على الصلاة، حيّ على الفلاح.',
             scheduledDate: prayerTime,
             payload: prayer.name);
-      if (missedTime.isAfter(now))
+      if (missedCheckInEnabled && missedTime.isAfter(now))
         await _scheduleCheckIn(
             id: _idFor(prayer, 1),
             title: isJumuah
-                ? 'فاتتك صلاة الجمعة'
-                : 'فاتتك صلاة ${prayer.arabicName}',
-            body: 'اضغط هنا لتجيب مباشرة: هل صليتها أم لا؟',
+                ? 'تذكير بصلاة الجمعة'
+                : 'تذكير بصلاة ${prayer.arabicName}',
+            body: 'هل أديتها؟ اضغط لتسجيل حالتها في أقم.',
             scheduledDate: missedTime,
             payload: '$_missedPrefix${prayer.name}');
     }
@@ -320,6 +325,8 @@ class NotificationService {
     final prePrayerEnabled = prefs.getBool('pre_prayer_enabled') ?? true;
     final selectedPrePrayers = (prefs.getStringList('pre_prayer_prayers') ??
             Prayer.values.map((p) => p.name).toList()).toSet();
+    final missedCheckInEnabled =
+        prefs.getBool('missed_checkin_enabled') ?? true;
 
     for (final entry in tomorrowTimes.entries) {
       final prayer = entry.key;
@@ -349,11 +356,13 @@ class NotificationService {
           scheduledDate: prayerTime, payload: prayer.name);
       }
       final missedTime = prayerTime.add(Duration(minutes: afterMinutes));
-      if (missedTime.isAfter(now)) {
+      if (!missedCheckInEnabled) {
+        await _plugin.cancel(id: base + 1);
+      } else if (missedTime.isAfter(now)) {
         await _scheduleCheckIn(
           id: base + 1,
-          title: isJumuah ? 'فاتتك صلاة الجمعة' : 'فاتتك صلاة ${prayer.arabicName}',
-          body: 'اضغط هنا لتجيب مباشرة: هل صليتها أم لا؟',
+          title: isJumuah ? 'تذكير بصلاة الجمعة' : 'تذكير بصلاة ${prayer.arabicName}',
+          body: 'هل أديتها؟ اضغط لتسجيل حالتها في أقم.',
           scheduledDate: missedTime,
           payload: '$_missedPrefix${prayer.name}');
       }
@@ -698,6 +707,67 @@ class NotificationService {
                 'تذكير بعد صلاة العشاء بخمس دقائق بصلاة الشفع والوتر'));
   }
 
+  /// Schedules one gentle, user-selected daily qada reminder.
+  /// Inexact delivery is intentional: this is a routine reminder, not an alarm,
+  /// so it must not request Android's special exact-alarm access.
+  Future<void> scheduleQadaDailyReminder({
+    required int hour,
+    required int minute,
+    bool skipToday = false,
+  }) async {
+    await init();
+    await _plugin.cancel(id: _qadaDailyReminderId);
+    await refreshPermissionStatus();
+    if (!notificationsPermissionGranted ||
+        hour < 0 ||
+        hour > 23 ||
+        minute < 0 ||
+        minute > 59) {
+      return;
+    }
+
+    final now = tz.TZDateTime.now(tz.local);
+    var first = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
+    if (skipToday || !first.isAfter(now)) {
+      first = first.add(const Duration(days: 1));
+    }
+
+    await _plugin.zonedSchedule(
+      id: _qadaDailyReminderId,
+      title: 'تذكير لطيف بخطة القضاء',
+      body: 'إن كان وقتك مناسباً، يمكنك إتمام ما اخترته من صلوات القضاء.',
+      scheduledDate: first,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'aqim_qada_daily_v1',
+          'تذكير خطة القضاء',
+          channelDescription: 'تذكير يومي اختياري بوقت يحدده المستخدم',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+          category: AndroidNotificationCategory.reminder,
+          playSound: false,
+          enableVibration: false,
+          visibility: NotificationVisibility.private,
+        ),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+      payload: '$_qadaPrefix' 'daily',
+    );
+  }
+
+  Future<void> cancelQadaDailyReminder() async {
+    await init();
+    await _plugin.cancel(id: _qadaDailyReminderId);
+  }
+
   Future<void> scheduleWeeklySummary(String text) async {
     await init();
     final now = tz.TZDateTime.now(tz.local);
@@ -768,6 +838,10 @@ class NotificationService {
       if (prayer != null)
         Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => MissedPrayerResponseScreen(prayer: prayer)));
+    } else if (payload == '$_qadaPrefix' 'daily') {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const QadaPrayerScreen()),
+      );
     } else if (payload.startsWith(_quranPrefix)) {
       final page = int.tryParse(payload.substring(_quranPrefix.length));
       if (page != null)

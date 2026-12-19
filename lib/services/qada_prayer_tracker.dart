@@ -27,7 +27,12 @@ class QadaPrayerProgress {
 class QadaEvent {
   final QadaPrayer prayer;
   final DateTime completedAt;
-  const QadaEvent({required this.prayer, required this.completedAt});
+  final String? sourceMissedKey;
+  const QadaEvent({
+    required this.prayer,
+    required this.completedAt,
+    this.sourceMissedKey,
+  });
 }
 
 class QadaSnapshot {
@@ -48,6 +53,8 @@ class QadaSnapshot {
 /// Local-only tracker. No account, network request, analytics or ad dependency.
 class QadaPrayerTracker {
   static const storageKey = 'aqim_qada_tracker_v1';
+  static const _recordedMissedKey = '${storageKey}_recorded_missed_v1';
+  static const _completedMissedKey = '${storageKey}_completed_missed_v1';
   final SharedPreferences _preferences;
   QadaPrayerTracker(this._preferences);
 
@@ -74,7 +81,13 @@ class QadaPrayerTracker {
           final date = DateTime.tryParse(item['at']?.toString() ?? '');
           final matches = QadaPrayer.values.where((candidate) => candidate.name == prayerName);
           if (matches.isNotEmpty && date != null) {
-            events.add(QadaEvent(prayer: matches.first, completedAt: date));
+            events.add(QadaEvent(
+              prayer: matches.first,
+              completedAt: date,
+              sourceMissedKey: item['sourceMissedKey'] is String
+                  ? item['sourceMissedKey'] as String
+                  : null,
+            ));
           }
         }
       }
@@ -123,17 +136,131 @@ class QadaPrayerTracker {
     return _save(QadaSnapshot(prayers: updated, events: snapshot.events));
   }
 
-  Future<QadaSnapshot> markCompleted(QadaPrayer prayer, {DateTime? completedAt}) async {
+  String _missedEntryKey(QadaPrayer prayer, DateTime date) {
+    final local = date.toLocal();
+    final day = '${local.year.toString().padLeft(4, '0')}-'
+        '${local.month.toString().padLeft(2, '0')}-'
+        '${local.day.toString().padLeft(2, '0')}';
+    return '$day:${prayer.name}';
+  }
+
+  /// Adds a newly confirmed missed prayer to the lifetime balance once.
+  /// The date/prayer key prevents duplicate taps or repeated app launches
+  /// from counting the same missed prayer more than once.
+  Future<QadaSnapshot> recordMissed(
+    QadaPrayer prayer, {
+    DateTime? missedAt,
+  }) async {
+    final key = _missedEntryKey(prayer, missedAt ?? DateTime.now());
+    final recorded = _preferences.getStringList(_recordedMissedKey) ?? [];
+    if (recorded.contains(key)) return load();
+
     final snapshot = load();
     final current = snapshot.prayers[prayer]!;
-    if (current.remaining == 0) throw StateError('No remaining prayers for this prayer.');
-    final updated = Map<QadaPrayer, QadaPrayerProgress>.from(snapshot.prayers)
-      ..[prayer] = QadaPrayerProgress(total: current.total, completed: current.completed + 1);
+    if (current.total >= 1000000) {
+      throw StateError('The qada balance limit has been reached.');
+    }
+    final updatedPrayers = Map<QadaPrayer, QadaPrayerProgress>.from(
+      snapshot.prayers,
+    )..[prayer] = QadaPrayerProgress(
+        total: current.total + 1,
+        completed: current.completed,
+      );
+    final updated = QadaSnapshot(
+      prayers: updatedPrayers,
+      events: snapshot.events,
+    );
+    await _save(updated);
+    recorded.add(key);
+    await _preferences.setStringList(_recordedMissedKey, recorded);
+    return updated;
+  }
+
+  /// Completes the current day's missed entry only when that entry was
+  /// created by this tracker. Older daily-status records cannot consume a
+  /// user's manually entered historical qada balance.
+  Future<QadaSnapshot> completeRecordedMissed(
+    QadaPrayer prayer, {
+    DateTime? missedAt,
+    DateTime? completedAt,
+  }) async {
+    final key = _missedEntryKey(prayer, missedAt ?? DateTime.now());
+    final recorded = _preferences.getStringList(_recordedMissedKey) ?? [];
+    final completed = _preferences.getStringList(_completedMissedKey) ?? [];
+    if (!recorded.contains(key) || completed.contains(key)) return load();
+
+    final snapshot = load();
+    final current = snapshot.prayers[prayer]!;
+    if (current.remaining == 0) return snapshot;
+
+    final updatedPrayers = Map<QadaPrayer, QadaPrayerProgress>.from(
+      snapshot.prayers,
+    )..[prayer] = QadaPrayerProgress(
+        total: current.total,
+        completed: current.completed + 1,
+      );
     final events = [
-      QadaEvent(prayer: prayer, completedAt: (completedAt ?? DateTime.now()).toUtc()),
+      QadaEvent(
+        prayer: prayer,
+        completedAt: (completedAt ?? DateTime.now()).toUtc(),
+        sourceMissedKey: key,
+      ),
       ...snapshot.events,
     ].take(100).toList();
-    return _save(QadaSnapshot(prayers: updated, events: events));
+    final updated = QadaSnapshot(prayers: updatedPrayers, events: events);
+    await _save(updated);
+    completed.add(key);
+    await _preferences.setStringList(_completedMissedKey, completed);
+    return updated;
+  }
+
+  Future<QadaSnapshot> markCompleted(
+    QadaPrayer prayer, {
+    DateTime? completedAt,
+  }) async {
+    final snapshot = load();
+    final current = snapshot.prayers[prayer]!;
+    if (current.remaining == 0) {
+      throw StateError('No remaining prayers for this prayer.');
+    }
+
+    final recorded = _preferences.getStringList(_recordedMissedKey) ?? [];
+    final completedMissed =
+        _preferences.getStringList(_completedMissedKey) ?? [];
+    final todayKey = _missedEntryKey(prayer, DateTime.now());
+    String? sourceKey;
+    if (recorded.contains(todayKey) && !completedMissed.contains(todayKey)) {
+      sourceKey = todayKey;
+    } else {
+      for (final key in recorded.reversed) {
+        if (key.endsWith(':${prayer.name}') &&
+            !completedMissed.contains(key)) {
+          sourceKey = key;
+          break;
+        }
+      }
+    }
+
+    final updated = Map<QadaPrayer, QadaPrayerProgress>.from(snapshot.prayers)
+      ..[prayer] = QadaPrayerProgress(
+        total: current.total,
+        completed: current.completed + 1,
+      );
+    final events = [
+      QadaEvent(
+        prayer: prayer,
+        completedAt: (completedAt ?? DateTime.now()).toUtc(),
+        sourceMissedKey: sourceKey,
+      ),
+      ...snapshot.events,
+    ].take(100).toList();
+    final result = QadaSnapshot(prayers: updated, events: events);
+    await _save(result);
+    if (sourceKey != null) {
+      completedMissed.add(sourceKey);
+      await _preferences.setStringList(_completedMissedKey, completedMissed);
+    }
+    return result;
   }
 
   Future<QadaSnapshot> undoLast(QadaPrayer prayer) async {
@@ -146,7 +273,16 @@ class QadaPrayerTracker {
         total: current.total,
         completed: (current.completed - 1).clamp(0, current.total).toInt(),
       );
+    final removedEvent = snapshot.events[index];
     final events = List<QadaEvent>.from(snapshot.events)..removeAt(index);
+    final sourceKey = removedEvent.sourceMissedKey;
+    if (sourceKey != null) {
+      final completedMissed =
+          _preferences.getStringList(_completedMissedKey) ?? [];
+      if (completedMissed.remove(sourceKey)) {
+        await _preferences.setStringList(_completedMissedKey, completedMissed);
+      }
+    }
     return _save(QadaSnapshot(prayers: updated, events: events));
   }
 
@@ -160,6 +296,8 @@ class QadaPrayerTracker {
       'events': snapshot.events.map((event) => {
         'prayer': event.prayer.name,
         'at': event.completedAt.toUtc().toIso8601String(),
+        if (event.sourceMissedKey != null)
+          'sourceMissedKey': event.sourceMissedKey,
       }).toList(),
     };
     await _preferences.setString(storageKey, jsonEncode(payload));

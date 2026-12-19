@@ -15,7 +15,7 @@ from pathlib import Path
 
 SOURCE_URL = "https://api.quranpedia.net/dumps/mushafs-4.json.gz"
 SOURCE_PAGE = "https://quranpedia.net/dumps"
-EXPECTED_VERSION = "2026-09-25"
+EXPECTED_VERSION = "2026-12-19"
 OUT = Path("assets/quran/warsh.json")
 PAGE_COUNT = 604
 SURAH_COUNT = 114
@@ -40,8 +40,12 @@ def main() -> None:
 
     license_info = root.get("license") or {}
     version = license_info.get("version") if isinstance(license_info, dict) else None
-    if version:
-        print(f"Quranpedia dump version: {version}")
+    if version != EXPECTED_VERSION:
+        raise SystemExit(
+            f"Unexpected Quranpedia dump version: {version!r}; "
+            f"expected the reviewed release {EXPECTED_VERSION!r}"
+        )
+    print(f"Verified Quranpedia dump version: {version}")
 
     def extract_surahs(value):
         if isinstance(value, dict):

@@ -32,10 +32,11 @@ Aqim أَقِم: الصلاة والقرآن
 
 **متابعة الصلاة وقضاء الفوائت**
 - تابع انتظامك في الصلوات والعادات اليومية.
-- سجّل رصيد الصلوات الفائتة غير المقضية لكل فرض على حدة، بما يشمل الرصيد المتراكم عبر السنوات.
-- سجّل ما قضيته داخل أَقِم، واعرض المتبقي والتقدم.
-- أنشئ خطة قضاء يومية اختيارية، وحدد وتيرتك، وعدّلها أو أوقفها مؤقتاً متى شئت.
-- اعرض مدة تقديرية لإتمام الرصيد وفق الهدف اليومي الذي اخترته.
+- خصّص تذكير «هل صليت؟» بعد وقت الصلاة، واختر التأخير أو أوقفه.
+- عند تأكيد أن صلاة فاتتك، اختر إن كنت تريد إضافتها إلى رصيد القضاء أو تسجيل الفوات فقط.
+- أدخل رصيدك السابق لكل فرض، وسجّل ما قضيته، وعدّل الأعداد أو تراجع عن آخر تسجيل.
+- أنشئ تذكيراً يومياً اختيارياً للقضاء قرب الوقت الذي تختاره، دون صوت أو اهتزاز.
+- اختر وتيرتك اليومية، وعدّل الخطة أو أوقفها مؤقتاً، وتابع المتبقي والمدة التقديرية.
 
 أَقِم أداة تنظيم ومتابعة شخصية، ولا تحل محل الاستشارة الشرعية في المسائل التي تحتاج إلى حكم خاص.
 
@@ -71,10 +72,11 @@ Aqim helps you maintain your daily prayers and build a steady routine for Quran 
 
 **Prayer habits and missed-prayer tracking**
 - Track consistency in your daily prayers and habits.
-- Record your outstanding missed obligatory prayers separately for each prayer, including a lifetime backlog.
-- Log qada prayers completed in Aqim and follow what remains.
-- Create an optional daily qada plan, choose a manageable pace, and edit or pause it at any time.
-- See an estimated completion time based on your chosen daily target.
+- Choose whether Aqim asks "Have you prayed?" after each prayer time, and set the delay or turn the check-in off.
+- When you confirm a prayer was missed, choose whether to add it to the matching qada balance or record the missed status only.
+- Enter your previous balance for each prayer, log completed qada, edit counts, or undo the latest entry.
+- Opt in to one quiet daily qada reminder near a time you choose; it has no sound or vibration.
+- Choose a manageable daily pace, edit or pause the plan, and follow the remaining balance and estimated finish time.
 
 Aqim is a personal organization tool and is not a substitute for qualified religious guidance on individual rulings.
 

@@ -54,6 +54,76 @@ void main() {
     expect(updated.prayers[QadaPrayer.isha]!.total, 1);
   });
 
+  test('a confirmed missed prayer enters the lifetime balance only once', () async {
+    final missedAt = DateTime.now();
+    await tracker.recordMissed(QadaPrayer.asr, missedAt: missedAt);
+    await tracker.recordMissed(QadaPrayer.asr, missedAt: missedAt);
+
+    final progress = tracker.load().prayers[QadaPrayer.asr]!;
+    expect(progress.total, 1);
+    expect(progress.completed, 0);
+    expect(progress.remaining, 1);
+  });
+
+  test('a recorded missed prayer can be completed once and safely undone', () async {
+    final missedAt = DateTime.now();
+    await tracker.recordMissed(QadaPrayer.maghrib, missedAt: missedAt);
+
+    final completed = await tracker.completeRecordedMissed(
+      QadaPrayer.maghrib,
+      missedAt: missedAt,
+      completedAt: missedAt,
+    );
+    expect(completed.prayers[QadaPrayer.maghrib]!.remaining, 0);
+    expect(completed.prayers[QadaPrayer.maghrib]!.completed, 1);
+
+    final duplicate = await tracker.completeRecordedMissed(
+      QadaPrayer.maghrib,
+      missedAt: missedAt,
+      completedAt: missedAt,
+    );
+    expect(duplicate.prayers[QadaPrayer.maghrib]!.completed, 1);
+
+    final undone = await tracker.undoLast(QadaPrayer.maghrib);
+    expect(undone.prayers[QadaPrayer.maghrib]!.remaining, 1);
+
+    final completedAgain = await tracker.completeRecordedMissed(
+      QadaPrayer.maghrib,
+      missedAt: missedAt,
+      completedAt: missedAt,
+    );
+    expect(completedAgain.prayers[QadaPrayer.maghrib]!.remaining, 0);
+    expect(completedAgain.prayers[QadaPrayer.maghrib]!.completed, 1);
+  });
+
+  test('undoing an unrelated same-day qada event preserves missed-entry idempotency', () async {
+    final missedAt = DateTime.now();
+    await tracker.recordMissed(QadaPrayer.asr, missedAt: missedAt);
+    await tracker.completeRecordedMissed(
+      QadaPrayer.asr,
+      missedAt: missedAt,
+      completedAt: missedAt,
+    );
+    await tracker.setRemaining(QadaPrayer.asr, 1);
+    await tracker.markCompleted(QadaPrayer.asr, completedAt: missedAt);
+
+    await tracker.undoLast(QadaPrayer.asr);
+    final afterManualUndo = await tracker.completeRecordedMissed(
+      QadaPrayer.asr,
+      missedAt: missedAt,
+      completedAt: missedAt,
+    );
+    expect(afterManualUndo.prayers[QadaPrayer.asr]!.completed, 1);
+
+    await tracker.undoLast(QadaPrayer.asr);
+    final afterMissedUndo = await tracker.completeRecordedMissed(
+      QadaPrayer.asr,
+      missedAt: missedAt,
+      completedAt: missedAt,
+    );
+    expect(afterMissedUndo.prayers[QadaPrayer.asr]!.completed, 1);
+  });
+
   test('records completion, reduces remaining and persists history', () async {
     await tracker.setTotal(QadaPrayer.dhuhr, 3);
     final timestamp = DateTime.utc(2026, 12, 16, 12);

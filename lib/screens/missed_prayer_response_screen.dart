@@ -8,8 +8,8 @@ import '../state/app_state_actions.dart';
 import '../theme/app_theme.dart';
 import 'reason_screen.dart';
 
-/// شاشة مباشرة من إشعار الصلاة الفائتة: قرار واحد فقط، ثم يتم تحديث السجل
-/// وإلغاء إشعار الصلاة الفائتة عند اختيار «صليتها».
+/// شاشة مباشرة من تذكير حالة الصلاة: يختار المستخدم أداءها في وقتها،
+/// أو قضاءها، أو تسجيل أنها لم تُؤدَّ بعد.
 class MissedPrayerResponseScreen extends StatelessWidget {
   final Prayer prayer;
 
@@ -52,14 +52,14 @@ class MissedPrayerResponseScreen extends StatelessWidget {
                         color: AppColors.ember, size: 36),
                   ),
                   const SizedBox(height: 16),
-                  Text('فاتتك صلاة ${prayer.arabicName}',
+                  Text('هل أديت صلاة ${prayer.arabicName}؟',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.amiri(
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
                           color: AppColors.ivory)),
                   const SizedBox(height: 7),
-                  Text('اختر حالتها مرة واحدة ليُحدَّث سجل أقم.',
+                  Text('سجّل حالتها ليبقى تتبعك دقيقاً.',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.cairo(
                           fontSize: 12.5, color: AppColors.inkSoft)),
@@ -75,8 +75,8 @@ class MissedPrayerResponseScreen extends StatelessWidget {
             const SizedBox(height: 8),
             _ChoiceButton(
               icon: Icons.check_circle_rounded,
-              title: 'صليت',
-              subtitle: 'تمت الصلاة — سيُغلق تذكيرها الفائت.',
+              title: 'أديتها في وقتها',
+              subtitle: 'صحّح سجل اليوم دون تغيير رصيد القضاء.',
               color: AppColors.sage,
               onTap: () async {
                 await state.markDone(prayer);
@@ -85,9 +85,20 @@ class MissedPrayerResponseScreen extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             _ChoiceButton(
+              icon: Icons.replay_rounded,
+              title: 'قضيتها بعد وقتها',
+              subtitle: 'سجّل قضاءها وخصمها من رصيدك إن كانت مضافة.',
+              color: AppColors.gold,
+              onTap: () async {
+                await state.markQada(prayer);
+                if (context.mounted) Navigator.of(context).pop();
+              },
+            ),
+            const SizedBox(height: 10),
+            _ChoiceButton(
               icon: Icons.schedule_rounded,
               title: 'لم أصلِّ بعد',
-              subtitle: 'سجّل سبب التأخير واختر الخطوة التالية.',
+              subtitle: 'سجّل حالتها، وأضفها إلى برنامج القضاء.',
               color: AppColors.ember,
               onTap: () {
                 Navigator.of(context).push(
@@ -105,7 +116,7 @@ class MissedPrayerResponseScreen extends StatelessWidget {
                 border: Border.all(color: AppColors.paperLine),
               ),
               child: Text(
-                'لن يظهر لك زوج آخر من أزرار «صليت / لم أصلِّ بعد» في نفس الشاشة.',
+                'اختر الحالة الأقرب لما حدث. يمكنك تعديل تذكيرات الصلاة أو إيقافها من الإعدادات.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.cairo(
                     fontSize: 10.5, color: AppColors.textMuted, height: 1.6),

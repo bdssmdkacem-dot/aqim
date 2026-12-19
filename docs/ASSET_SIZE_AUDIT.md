@@ -39,6 +39,20 @@ Compared with the PR #17 baseline above, the Quran branch adds about 0.66 MiB to
 | Quran text | 2.98 MiB | 0.61 MiB | Uthmani text and Warsh data |
 | Other base-module files | 12.36 MiB | 7.78 MiB | Flutter assets, resources and app code |
 
+## Quran SVG page-cache storage footprint
+
+The pinned Quran.ws release `v1.1.1` contains 604 SVG pages and 604 ayah-region JSON files per riwaya. The raw repository sizes for the two KFQC editions are approximately:
+- Hafs: 356.65 MiB for SVG plus JSON.
+- Warsh: 330.55 MiB for SVG plus JSON.
+
+These are raw repository bytes, not a compressed CDN transfer estimate. They are not bundled in the AAB. `MushafPageCache` downloads only the page the user opens and caches the SVG and hit-region metadata in app-private storage; if a page is not cached and the device is offline, the reader falls back to Quran text.
+
+Engineering decision:
+- Do not bundle or automatically download all 1,208 pages for both riwayas.
+- Preserve on-demand caching and the text fallback.
+- A future cache manager may show per-riwaya cache size and let users clear cached pages or prefetch a selected surah/juz explicitly.
+- Any bulk-download option must show an estimated storage requirement and require an explicit user action.
+
 ## Audio inspection
 
 A static inspection of the AAB's MP3 streams found:

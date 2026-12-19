@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/notification_service.dart';
 import '../services/qada_daily_plan.dart';
 import '../services/qada_prayer_tracker.dart';
 import '../theme/app_theme.dart';
@@ -27,7 +28,9 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
     final tracker = QadaPrayerTracker(preferences);
     final dailyPlan = QadaDailyPlan.load(preferences);
     if (!mounted) return;
-    setState(() { _preferences = preferences; _tracker = tracker; _dailyPlan = dailyPlan; _snapshot = tracker.load(); _loading = false; });
+    final snapshot = tracker.load();
+    setState(() { _preferences = preferences; _tracker = tracker; _dailyPlan = dailyPlan; _snapshot = snapshot; _loading = false; });
+    await _syncDailyReminder(plan: dailyPlan, snapshot: snapshot);
   }
 
   Future<void> _run(Future<QadaSnapshot> Function() action) async {
@@ -36,6 +39,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
     try {
       final snapshot = await action();
       if (mounted) setState(() => _snapshot = snapshot);
+      await _syncDailyReminder(snapshot: snapshot);
     } catch (error) {
       if (!mounted) return;
       final message = error is StateError ? 'لا توجد صلاة متبقية من هذا الفرض.' : 'تعذّر حفظ التغيير. حاول مرة أخرى.';
@@ -62,14 +66,94 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   }
 
   Future<void> _persistDailyPlan(QadaDailyPlan updated) async {
+    final disableExistingReminder =
+        _dailyPlan.reminderEnabled && !updated.reminderEnabled;
     try {
       await updated.save(_preferences!);
       if (mounted) setState(() => _dailyPlan = updated);
+      await _syncDailyReminder(
+        plan: updated,
+        forceCancel: disableExistingReminder,
+      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تعذّر حفظ الخطة. حاول مرة أخرى.')),
       );
+    }
+  }
+
+  Future<void> _configureDailyReminder() async {
+    final selectedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: _dailyPlan.reminderHour,
+        minute: _dailyPlan.reminderMinute,
+      ),
+      helpText: 'اختر وقت التذكير اليومي',
+    );
+    if (!mounted || selectedTime == null || _preferences == null) return;
+
+    final notifications = NotificationService.instance;
+    try {
+      final enabled = await notifications.areNotificationsEnabled();
+      if (!enabled) {
+        final granted = await notifications.requestNotificationsPermission();
+        if (!granted) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('فعّل إشعارات أقم من إعدادات الهاتف لتلقي تذكير القضاء.'),
+              ),
+            );
+          }
+          return;
+        }
+      }
+
+      final updated = _dailyPlan.copyWith(
+        reminderEnabled: true,
+        reminderHour: selectedTime.hour,
+        reminderMinute: selectedTime.minute,
+      );
+      await _persistDailyPlan(updated);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذّر إعداد التذكير الآن. حاول مرة أخرى.')),
+      );
+    }
+  }
+
+  Future<void> _disableDailyReminder() async {
+    if (_preferences == null) return;
+    final updated = _dailyPlan.copyWith(reminderEnabled: false);
+    await _persistDailyPlan(updated);
+  }
+
+  Future<void> _syncDailyReminder({
+    QadaDailyPlan? plan,
+    QadaSnapshot? snapshot,
+    bool forceCancel = false,
+  }) async {
+    final currentPlan = plan ?? _dailyPlan;
+    final currentSnapshot = snapshot ?? _snapshot;
+    final notifications = NotificationService.instance;
+    try {
+      if (currentPlan.enabled &&
+          !currentPlan.paused &&
+          currentPlan.reminderEnabled &&
+          currentSnapshot.remaining > 0) {
+        await notifications.scheduleQadaDailyReminder(
+          hour: currentPlan.reminderHour,
+          minute: currentPlan.reminderMinute,
+          skipToday: currentPlan.remainingToday(currentSnapshot) == 0,
+        );
+      } else if (currentPlan.reminderEnabled || forceCancel) {
+        await notifications.cancelQadaDailyReminder();
+      }
+    } catch (_) {
+      // A reminder is optional and must never block balance edits or qada logging.
     }
   }
 
@@ -104,7 +188,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
               const SizedBox(height: 18),
               Text('رصيد القضاء المتبقي منذ بدء وجوب الصلاة', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 6),
-              const Text('سجّل هنا جميع الصلوات التي فاتتك عبر السنوات ولم تقضها بعد، لا صلوات اليوم وحده. أدخل الرصيد المتبقي لكل فرض بعد طرح ما سبق أن قضيته قبل استخدام أقم. ويحسب التطبيق ما تسجله من قضاء بعد ذلك.', style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.6)),
+              const Text('أدخل الرصيد المتراكم قبل بدء استخدام أقم لكل فرض، بعد طرح ما سبق أن قضيته. عند تسجيل صلاة فائتة، يمكنك اختيار إضافتها إلى رصيد القضاء أو تسجيل الفوات فقط. ويخصم أقم ما أضفته عند تسجيل قضائه. يمكنك تعديل الأعداد والتراجع عن التسجيلات.', style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.6)),
               const SizedBox(height: 10),
               for (final prayer in QadaPrayer.values) ...[
                 _prayerCard(prayer),
@@ -295,8 +379,56 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
                 ),
               ],
             ),
+            const SizedBox(height: 8),
+            if (_snapshot.remaining == 0)
+              const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  'اكتمل رصيد القضاء؛ لا حاجة إلى تذكير يومي.',
+                  style: TextStyle(color: AppColors.success, fontSize: 11),
+                ),
+              )
+            else if (!_dailyPlan.reminderEnabled)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: _configureDailyReminder,
+                  icon: const Icon(Icons.notifications_active_outlined),
+                  label: const Text('إضافة تذكير يومي اختياري'),
+                ),
+              )
+            else
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    _snapshot.remaining == 0
+                        ? 'اكتمل رصيد القضاء؛ التذكير متوقف'
+                        : _dailyPlan.paused
+                            ? 'التذكير متوقف مع إيقاف الخطة'
+                            : _dailyPlan.remainingToday(_snapshot) == 0
+                                ? 'أتممت هدف اليوم؛ التذكير التالي غداً'
+                                : 'تذكير يومي تقريباً عند ${_dailyPlan.reminderTimeLabel}',
+                    style: const TextStyle(
+                      color: AppColors.goldSoft,
+                      fontSize: 11,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _configureDailyReminder,
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: const Text('تعديل الوقت'),
+                  ),
+                  TextButton(
+                    onPressed: _disableDailyReminder,
+                    child: const Text('إيقاف التذكير'),
+                  ),
+                ],
+              ),
             const Text(
-              'لا تُرسل هذه الخطة إشعارات. إنجازك يُحتسب من تسجيلات القضاء داخل أقم فقط.',
+              'تذكير هادئ مرة يومياً قرب الوقت الذي تختاره؛ قد يتأخر قليلاً حسب وضع توفير الطاقة. دون صوت أو اهتزاز، ويتوقف عند إتمام الرصيد أو إيقاف الخطة.',
               style: TextStyle(color: AppColors.textMuted, fontSize: 10, height: 1.5),
             ),
           ],

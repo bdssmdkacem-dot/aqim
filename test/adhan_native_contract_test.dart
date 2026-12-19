@@ -28,6 +28,19 @@ void main() {
     expect(source, contains('setAndAllowWhileIdle('));
   });
 
+  test('boot restoration refreshes both local calendar dates', () {
+    final source = File(
+      'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
+    ).readAsStringSync();
+    final start = source.indexOf('fun requestReschedule');
+    final end = source.indexOf('fun requestSystemTimeReschedule', start);
+    expect(start, greaterThanOrEqualTo(0));
+    expect(end, greaterThan(start));
+    final method = source.substring(start, end);
+    expect(method, contains('rescheduleStored(context)'));
+    expect(method, contains('refreshCurrentAndTomorrowAsync(context)'));
+  });
+
   test('system time refresh invalidates stale timezone alarms first', () {
     final source = File(
       'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
@@ -41,9 +54,20 @@ void main() {
     expect(method, contains('rescheduleStored(context)'));
     expect(
       method.indexOf('rescheduleStored(context)'),
-      lessThan(method.indexOf('refreshCurrentDayAsync(context)')),
+      lessThan(method.indexOf('refreshCurrentAndTomorrowAsync(context)')),
     );
     expect(method, isNot(contains('cancelAllStoredAlarms(context)')));
+  });
+
+  test('refresh rejects incomplete API schedules before replacing alarms', () {
+    final source = File(
+      'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
+    ).readAsStringSync();
+
+    expect(source, contains('var validTimingCount = 0'));
+    expect(source, contains('if (hour !in 0..23 || minute !in 0..59) continue'));
+    expect(source, contains('validTimingCount++'));
+    expect(source, contains('if (validTimingCount != MAX_PRAYERS) return'));
   });
 
   test('refresh replaces stale safety alarms and restores tomorrow alarms', () {
@@ -56,6 +80,40 @@ void main() {
     expect(source, contains('cancelAllStoredAlarms(context)'));
     expect(source, contains('savedSounds'));
     expect(source, contains('storedDate == currentDate || storedDate == tomorrowDate'));
+  });
+
+  test('today and tomorrow Adhan refreshes keep separate stored alarms', () {
+    final source = File(
+      'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
+    ).readAsStringSync();
+    final methodStart = source.indexOf('private fun refreshForDate');
+    final methodEnd = source.indexOf('private data class AlarmData', methodStart);
+    expect(methodStart, greaterThanOrEqualTo(0));
+    expect(methodEnd, greaterThan(methodStart));
+
+    final refresh = source.substring(methodStart, methodEnd);
+    expect(source, contains('TOMORROW_ID_OFFSET = 10000'));
+    expect(refresh, contains('val targetDate = dateString(calendar.timeInMillis)'));
+    expect(refresh, contains('val isTomorrow = targetDate != todayDate'));
+    expect(refresh, contains('if (isTomorrow) TOMORROW_ID_OFFSET + primaryId'));
+    expect(refresh, contains('cancelStoredAlarmsForDate(context, targetDate)'));
+    expect(
+      refresh.indexOf('if (validTimingCount != MAX_PRAYERS) return'),
+      lessThan(refresh.indexOf('cancelStoredAlarmsForDate(context, targetDate)')),
+    );
+    expect(refresh, isNot(contains('cancelAllStoredAlarms(context)')));
+  });
+
+  test('native tomorrow Adhan IDs replace Flutter offline safety IDs', () {
+    final native = File(
+      'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
+    ).readAsStringSync();
+    final flutter = File('lib/services/notification_service.dart')
+        .readAsStringSync();
+
+    expect(native, contains('TOMORROW_ID_OFFSET = 10000'));
+    expect(flutter, contains('const offset = 10000'));
+    expect(flutter, contains('id: base + 2'));
   });
 
   test('unused raw Adhan duplicates are not packaged', () {

@@ -9,9 +9,9 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 # Uthmani-all is the full Uthmani variant in the Tanzil-derived corpus.
-# It is pinned to the repository's main source rather than a changing Tanzil
-# download endpoint, which previously caused CI 404 failures.
-SOURCE_URL = "https://raw.githubusercontent.com/dotquran/corpus/main/processed/uthmani-all/quran-uthmani-all.json"
+# Pin the mirror to a reviewed immutable commit; never build against a moving
+# main branch. The payload itself is still verified as Tanzil Uthmani 1.1.
+SOURCE_URL = "https://raw.githubusercontent.com/dotquran/corpus/c23f5cec2e95e253dc450bd0f34d09e37ba40fac/processed/uthmani-all/quran-uthmani-all.json"
 OUTPUT = Path("assets/quran/quran-uthmani.txt")
 EXPECTED_AYAT = 6236
 

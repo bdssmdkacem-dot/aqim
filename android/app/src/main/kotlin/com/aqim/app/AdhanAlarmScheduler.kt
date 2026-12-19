@@ -32,6 +32,7 @@ object AdhanAlarmScheduler {
     private const val PRE_MIDNIGHT_REFRESH_HOUR = 23
     private const val PRE_MIDNIGHT_REFRESH_MINUTE = 45
     private const val MAX_PRAYERS = 5
+    private const val TOMORROW_ID_OFFSET = 10000
     private const val ALADHAN_METHOD = 21
 
     private val prayerIds = intArrayOf(2, 12, 22, 32, 42)
@@ -105,10 +106,10 @@ object AdhanAlarmScheduler {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_ENABLED, false)) return
 
-        // Restore only alarms that still match the current wall-clock timezone.
-        // Stale IDs from the previous timezone are cancelled before network refresh.
+        // Restore valid alarms first, then refresh both local calendar dates.
+        // Keep the previous schedules until a complete replacement response arrives.
         rescheduleStored(context)
-        refreshCurrentDayAsync(context)
+        refreshCurrentAndTomorrowAsync(context)
     }
 
     /**
@@ -189,6 +190,21 @@ object AdhanAlarmScheduler {
         }
     }
 
+    fun refreshCurrentAndTomorrowAsync(context: Context) {
+        Thread {
+            try {
+                val today = Calendar.getInstance()
+                val tomorrow = Calendar.getInstance().apply {
+                    add(Calendar.DAY_OF_YEAR, 1)
+                }
+                refreshForDate(context, today)
+                refreshForDate(context, tomorrow)
+            } catch (_: Exception) {
+                scheduleMaintenance(context)
+            }
+        }.start()
+    }
+
     fun refreshCurrentDayAsync(context: Context) {
         Thread {
             try {
@@ -234,8 +250,11 @@ object AdhanAlarmScheduler {
             val response = connection.inputStream.bufferedReader().use { it.readText() }
             val timings = JSONObject(response).getJSONObject("data").getJSONObject("timings")
             val now = System.currentTimeMillis()
-            // Preserve user-selected sounds before replacing all stored alarm IDs,
-            // including Flutter's next-day offline safety alarms.
+            val targetDate = dateString(calendar.timeInMillis)
+            val todayDate = dateString(now)
+            val isTomorrow = targetDate != todayDate
+            // Preserve user-selected sounds and keep current-day and next-day
+            // alarms in separate request-code ranges.
             val savedSounds = prayerIds.associateWith { id ->
                 prefs.getString(KEY_PREFIX + id + KEY_SOUND, null)?.trim()
             }
@@ -259,9 +278,10 @@ object AdhanAlarmScheduler {
                 val timeMillis = prayerCalendar.timeInMillis
                 if (timeMillis <= now) continue
 
-                val id = prayerIds[i]
+                val primaryId = prayerIds[i]
+                val id = if (isTomorrow) TOMORROW_ID_OFFSET + primaryId else primaryId
                 val prefix = KEY_PREFIX + id
-                val savedSound = savedSounds[id]
+                val savedSound = savedSounds[primaryId]
                 val sound = savedSound.takeUnless { it.isNullOrBlank() } ?: fallbackSounds[i]
                 val title = if (
                     i == 1 && prayerCalendar.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
@@ -281,12 +301,11 @@ object AdhanAlarmScheduler {
             // Never replace a complete stored schedule with a partial API response.
             // A missing or malformed prayer time must not silently remove that prayer's
             // already scheduled alarm. The next maintenance cycle will retry.
-            if (validTimingCount != MAX_PRAYERS || newAlarms.isEmpty()) return
+            if (validTimingCount != MAX_PRAYERS) return
 
-            // Replace the complete set atomically at the scheduling level. This
-            // removes stale next-day safety alarms so they cannot fire again an
-            // hour after the refreshed official prayer alarm.
-            cancelAllStoredAlarms(context)
+            // Replace only this local calendar date. Today's refresh must not erase
+            // tomorrow's offline safety alarms (and vice versa).
+            cancelStoredAlarmsForDate(context, targetDate)
             for (alarm in newAlarms) {
                 persist(
                     context,
@@ -411,6 +430,24 @@ object AdhanAlarmScheduler {
                 key.removePrefix(KEY_PREFIX).removeSuffix(KEY_ID).toIntOrNull()
             }
         }.toSet()
+    }
+
+    private fun cancelStoredAlarmsForDate(context: Context, targetDate: String) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val ids = storedAlarmIds(prefs).filter { id ->
+            prefs.getString(KEY_PREFIX + id + KEY_DATE, null) == targetDate
+        }
+        for (id in ids) {
+            cancelAlarm(context, id)
+        }
+        val editor = prefs.edit()
+        for (id in ids) {
+            val prefix = KEY_PREFIX + id
+            for (key in prefs.all.keys) {
+                if (key.startsWith(prefix)) editor.remove(key)
+            }
+        }
+        editor.apply()
     }
 
     private fun cancelAllStoredAlarms(context: Context) {

@@ -92,7 +92,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 title: 'سياسة الخصوصية',
                 subtitle: 'كيف يتعامل أقم مع بياناتك',
                 onTap: () async {
-                  final uri = Uri.parse('https://bdssmdkacem-dot.github.io/aqim/');
+                  final uri = Uri.parse('https://bdssmdkacem-dot.github.io/aqim/privacy.html');
                   try {
                     final opened = await launchUrl(
                       uri,

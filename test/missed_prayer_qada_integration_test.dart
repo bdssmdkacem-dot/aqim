@@ -12,6 +12,18 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  test('the user can record a missed prayer without disclosing a reason', () async {
+    final state = AppState();
+    final preferences = await SharedPreferences.getInstance();
+    final tracker = QadaPrayerTracker(preferences);
+
+    expect(missedReasons, contains('أفضل عدم تحديد السبب'));
+    await state.markMissed(Prayer.isha, 'أفضل عدم تحديد السبب');
+
+    expect(tracker.load().prayers[QadaPrayer.isha]!.remaining, 1);
+    expect(state.todayReasons[Prayer.isha], 'أفضل عدم تحديد السبب');
+  });
+
   test('confirming a missed prayer adds it once and qada completion closes it',
       () async {
     final state = AppState();

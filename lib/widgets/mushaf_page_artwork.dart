@@ -207,7 +207,7 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
           for (var y = 0; y < rasterHeight; y++) {
             for (var x = 0; x < rasterWidth; x++) {
               final alphaOffset = (y * rasterWidth + x) * 4 + 3;
-              if (bytes.getUint8(alphaOffset) <= 12) continue;
+              if (bytes.getUint8(alphaOffset) == 0) continue;
               if (x < minX) minX = x;
               if (y < minY) minY = y;
               if (x > maxX) maxX = x;

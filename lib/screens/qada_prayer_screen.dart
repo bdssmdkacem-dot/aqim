@@ -407,7 +407,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
                         ? 'اكتمل رصيد القضاء؛ التذكير متوقف'
                         : _dailyPlan.paused
                             ? 'التذكير متوقف مع إيقاف الخطة'
-                            : 'تذكير يومي عند ${_dailyPlan.reminderTimeLabel}',
+                            : 'تذكير يومي تقريباً عند ${_dailyPlan.reminderTimeLabel}',
                     style: const TextStyle(
                       color: AppColors.goldSoft,
                       fontSize: 11,
@@ -425,7 +425,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
                 ],
               ),
             const Text(
-              'تذكير واحد يومياً في الوقت الذي تختاره، دون صوت أو اهتزاز. يتوقف تلقائياً عند إتمام الرصيد أو إيقاف الخطة، ويمكنك تغييره أو إلغاؤه متى شئت.',
+              'تذكير هادئ مرة يومياً قرب الوقت الذي تختاره؛ قد يتأخر قليلاً حسب وضع توفير الطاقة. دون صوت أو اهتزاز، ويتوقف عند إتمام الرصيد أو إيقاف الخطة.',
               style: TextStyle(color: AppColors.textMuted, fontSize: 10, height: 1.5),
             ),
           ],

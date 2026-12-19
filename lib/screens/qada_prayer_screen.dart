@@ -389,9 +389,11 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    _dailyPlan.paused
-                        ? 'التذكير متوقف مع إيقاف الخطة'
-                        : 'تذكير يومي عند ${_dailyPlan.reminderTimeLabel}',
+                    _snapshot.remaining == 0
+                        ? 'اكتمل رصيد القضاء؛ التذكير متوقف'
+                        : _dailyPlan.paused
+                            ? 'التذكير متوقف مع إيقاف الخطة'
+                            : 'تذكير يومي عند ${_dailyPlan.reminderTimeLabel}',
                     style: const TextStyle(
                       color: AppColors.goldSoft,
                       fontSize: 11,

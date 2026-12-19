@@ -142,7 +142,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
           hour: currentPlan.reminderHour,
           minute: currentPlan.reminderMinute,
         );
-      } else {
+      } else if (currentPlan.reminderEnabled) {
         await notifications.cancelQadaDailyReminder();
       }
     } catch (_) {

@@ -27,8 +27,18 @@ void main() {
     );
 
     expect(find.textContaining('اختيار السبب اختياري'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('أفضل عدم تحديد السبب'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('أفضل عدم تحديد السبب'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('تسجيل الفوات فقط'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     expect(find.text('تسجيل الفوات فقط'), findsOneWidget);
     expect(find.text('إضافتها إلى رصيد القضاء'), findsOneWidget);

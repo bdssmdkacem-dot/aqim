@@ -56,13 +56,22 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     final tracker = QadaPrayerTracker(preferences);
 
-    await state.markMissed(Prayer.dhuhr, 'نسيت');
+    await state.markMissed(
+      Prayer.dhuhr,
+      'نسيت',
+      addToQada: true,
+    );
     await state.markDone(Prayer.dhuhr);
 
-    final progress = tracker.load().prayers[QadaPrayer.dhuhr]!;
-    expect(progress.total, 1);
-    expect(progress.completed, 1);
-    expect(progress.remaining, 0);
+    final correctedStatus = tracker.load().prayers[QadaPrayer.dhuhr]!;
+    expect(correctedStatus.total, 1);
+    expect(correctedStatus.completed, 0);
+    expect(correctedStatus.remaining, 1);
+
+    await state.markQada(Prayer.dhuhr);
+    final qadaCompleted = tracker.load().prayers[QadaPrayer.dhuhr]!;
+    expect(qadaCompleted.completed, 1);
+    expect(qadaCompleted.remaining, 0);
   });
 
   test('marking an already completed prayer does not create qada debt', () async {

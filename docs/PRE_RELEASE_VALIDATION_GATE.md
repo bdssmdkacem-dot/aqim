@@ -28,7 +28,10 @@ This checklist applies to the final signed release candidate. Automated success 
 
 ## Qada and privacy
 - [ ] Verify lifetime balances for all five prayers, editing, undo, and persistence
-- [ ] Verify daily target, today's progress, estimated days, pause/resume, and no unsolicited notifications
+- [ ] Verify a confirmed missed prayer is added to the matching lifetime balance once, and later qada completion reduces it once
+- [ ] Verify notification check-in settings: enabled/disabled, selected delay, current-day and next-day scheduling/cancellation
+- [ ] Verify daily target, today's progress, estimated days, pause/resume, editable reminder time, opt-in permission, tap-through to qada, cancellation, and reboot restoration
+- [ ] Verify qada reminders are silent, once daily, use inexact scheduling, and stop when the plan is paused or the outstanding balance reaches zero
 - [ ] Verify commercial redistribution rights and attribution for all 76 bundled audio recordings in `docs/AUDIO_RIGHTS_REGISTER.md`; replace or exclude any unlicensed file
 - [ ] Verify Quran SVG artwork provenance and KFQC digital-use terms, plus CC BY 4.0 polygon-layer notice
 - [ ] Verify the in-app Quran source page displays Tanzil copyright/CC BY 3.0 terms and source link, plus Quranpedia, Quran.ws, and KFQC provenance; confirm the shipped Uthmani text remains verbatim from the pinned corpus commit

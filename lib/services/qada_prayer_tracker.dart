@@ -27,7 +27,12 @@ class QadaPrayerProgress {
 class QadaEvent {
   final QadaPrayer prayer;
   final DateTime completedAt;
-  const QadaEvent({required this.prayer, required this.completedAt});
+  final String? sourceMissedKey;
+  const QadaEvent({
+    required this.prayer,
+    required this.completedAt,
+    this.sourceMissedKey,
+  });
 }
 
 class QadaSnapshot {
@@ -76,7 +81,11 @@ class QadaPrayerTracker {
           final date = DateTime.tryParse(item['at']?.toString() ?? '');
           final matches = QadaPrayer.values.where((candidate) => candidate.name == prayerName);
           if (matches.isNotEmpty && date != null) {
-            events.add(QadaEvent(prayer: matches.first, completedAt: date));
+            events.add(QadaEvent(
+              prayer: matches.first,
+              completedAt: date,
+              sourceMissedKey: item['sourceMissedKey'] as String?,
+            ));
           }
         }
       }
@@ -192,6 +201,7 @@ class QadaPrayerTracker {
       QadaEvent(
         prayer: prayer,
         completedAt: (completedAt ?? DateTime.now()).toUtc(),
+        sourceMissedKey: key,
       ),
       ...snapshot.events,
     ].take(100).toList();
@@ -227,11 +237,13 @@ class QadaPrayerTracker {
       );
     final removedEvent = snapshot.events[index];
     final events = List<QadaEvent>.from(snapshot.events)..removeAt(index);
-    final key = _missedEntryKey(prayer, removedEvent.completedAt);
-    final completedMissed =
-        _preferences.getStringList(_completedMissedKey) ?? [];
-    if (completedMissed.remove(key)) {
-      await _preferences.setStringList(_completedMissedKey, completedMissed);
+    final sourceKey = removedEvent.sourceMissedKey;
+    if (sourceKey != null) {
+      final completedMissed =
+          _preferences.getStringList(_completedMissedKey) ?? [];
+      if (completedMissed.remove(sourceKey)) {
+        await _preferences.setStringList(_completedMissedKey, completedMissed);
+      }
     }
     return _save(QadaSnapshot(prayers: updated, events: events));
   }
@@ -246,6 +258,8 @@ class QadaPrayerTracker {
       'events': snapshot.events.map((event) => {
         'prayer': event.prayer.name,
         'at': event.completedAt.toUtc().toIso8601String(),
+        if (event.sourceMissedKey != null)
+          'sourceMissedKey': event.sourceMissedKey,
       }).toList(),
     };
     await _preferences.setString(storageKey, jsonEncode(payload));

@@ -147,6 +147,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
         await notifications.scheduleQadaDailyReminder(
           hour: currentPlan.reminderHour,
           minute: currentPlan.reminderMinute,
+          skipToday: currentPlan.remainingToday(currentSnapshot) == 0,
         );
       } else if (currentPlan.reminderEnabled || forceCancel) {
         await notifications.cancelQadaDailyReminder();
@@ -407,7 +408,9 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
                         ? 'اكتمل رصيد القضاء؛ التذكير متوقف'
                         : _dailyPlan.paused
                             ? 'التذكير متوقف مع إيقاف الخطة'
-                            : 'تذكير يومي تقريباً عند ${_dailyPlan.reminderTimeLabel}',
+                            : _dailyPlan.remainingToday(_snapshot) == 0
+                                ? 'أتممت هدف اليوم؛ التذكير التالي غداً'
+                                : 'تذكير يومي تقريباً عند ${_dailyPlan.reminderTimeLabel}',
                     style: const TextStyle(
                       color: AppColors.goldSoft,
                       fontSize: 11,

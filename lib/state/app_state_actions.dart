@@ -24,7 +24,8 @@ extension AppStateActions on AppState {
     notifyAppStateChanged();
   }
 
-  /// Marks a missed prayer as completed/qada exactly once.
+  /// Records an explicitly confirmed qada prayer exactly once, even when the
+  /// user confirms it directly from the post-prayer notification.
   Future<void> markQada(Prayer prayer) async {
     if (todayStatus[prayer] == PrayerStatus.done) return;
     final preferences = await SharedPreferences.getInstance();

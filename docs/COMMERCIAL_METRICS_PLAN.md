@@ -19,7 +19,7 @@ Track:
 - First prayer reminder/Adhan schedule successfully installed
 - First Quran page opened and first recitation played
 - First adhkar session
-- Qada tracker setup rate, daily-plan opt-in rate, and completion activity
+- Missed-prayer check-in opt-in rate, confirmed-missed-to-qada recording rate, qada tracker setup rate, daily-plan/reminder opt-in rate, and completion activity
 - D1, D7, and D30 retention cohorts
 
 Decision rule: improve the first-session path and core prayer/Quran reliability when acquisition rises but early retention does not.

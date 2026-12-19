@@ -27,6 +27,9 @@ void main() {
         const Duration(hours: 1),
         reason: 'Expected ${prayer.name} to use the requested local offset',
       );
+      expect(gmtZero[prayer]!.year, date.year);
+      expect(gmtZero[prayer]!.month, date.month);
+      expect(gmtZero[prayer]!.day, date.day);
     }
   });
 

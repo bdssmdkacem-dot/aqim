@@ -28,7 +28,8 @@ This checklist applies to the final signed release candidate. Automated success 
 
 ## Qada and privacy
 - [ ] Verify lifetime balances for all five prayers, editing, undo, and persistence
-- [ ] Verify the user can record a missed status without changing the qada balance, or explicitly add it to the matching lifetime balance once; later qada completion reduces it once
+- [ ] Verify the user can record a missed status without changing the qada balance, or explicitly add it to the matching lifetime balance once; direct qada confirmation from the check-in completes it once
+- [ ] Verify the qada screen, missed-prayer card, and notification response cannot double-count the same qada completion
 - [ ] Verify notification check-in settings: enabled/disabled, selected delay, current-day and next-day scheduling/cancellation
 - [ ] Verify daily target, today's progress, estimated days, pause/resume, editable reminder time, opt-in permission, tap-through to qada, cancellation, and reboot restoration
 - [ ] Verify qada reminders are silent, once daily, use inexact scheduling, and stop when the plan is paused or the outstanding balance reaches zero

@@ -84,6 +84,10 @@ void main() {
     expect(refresh, contains('val isTomorrow = targetDate != todayDate'));
     expect(refresh, contains('if (isTomorrow) TOMORROW_ID_OFFSET + primaryId'));
     expect(refresh, contains('cancelStoredAlarmsForDate(context, targetDate)'));
+    expect(
+      refresh.indexOf('if (validTimingCount != MAX_PRAYERS) return'),
+      lessThan(refresh.indexOf('cancelStoredAlarmsForDate(context, targetDate)')),
+    );
     expect(refresh, isNot(contains('cancelAllStoredAlarms(context)')));
   });
 

@@ -133,7 +133,7 @@ void main() {
     expect(find.text('هدفك: 2 صلوات قضاء يومياً'), findsOneWidget);
     expect(find.text('المدة التقديرية: 3 أيام وفق هدفك الحالي.'), findsOneWidget);
     expect(find.text('إضافة تذكير يومي اختياري'), findsOneWidget);
-    expect(find.textContaining('تذكير واحد يومياً في الوقت الذي تختاره'), findsOneWidget);
+    expect(find.textContaining('تذكير هادئ مرة يومياً قرب الوقت الذي تختاره'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

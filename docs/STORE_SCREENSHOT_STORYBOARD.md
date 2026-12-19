@@ -22,8 +22,9 @@ Status: capture plan only. Screenshots must be taken from the final signed relea
    - Caption: «أذكارك في يومك»
 
 5. **Qada — distinctive feature**
-   - After the lifetime-balance and daily-plan release gates pass, show the lifetime remaining balance and optional daily plan.
+   - After the lifetime-balance and reminder release gates pass, show the lifetime remaining balance, the editable daily target, and the optional quiet reminder time.
    - Caption: «تقدّم في قضاء ما فاتك»
+   - If a seventh screenshot is appropriate, show the real «هل صليت؟» check-in setting and the user-controlled delay; do not imply the app can know whether the user actually prayed.
    - Do not imply religious rulings or auto-calculated lifetime obligations.
 
 6. **Qibla — practical utility**

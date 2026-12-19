@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../services/mushaf_page_cache.dart';
+import '../utils/mushaf_view_box_fitter.dart';
 import '../utils/svg_polygon_parser.dart';
 
 /// Full printed page with the upstream ayah hit-regions kept in the same
@@ -33,6 +35,7 @@ class MushafPageArtwork extends StatefulWidget {
 
 class _MushafPageArtworkState extends State<MushafPageArtwork> {
   late Future<MushafPageFiles> _future;
+  Future<Rect>? _displayViewBoxFuture;
   (int, int)? _pressedAyah;
 
   @override
@@ -51,6 +54,7 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
   }
 
   void _load() {
+    _displayViewBoxFuture = null;
     _future = MushafPageCache.instance.loadPage(widget.riwaya, widget.page);
   }
 
@@ -152,10 +156,82 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
     return Rect.fromLTWH(x, y, width, height);
   }
 
-  Future<Rect> _displayViewBox(String svg, Rect declared) =>
-      Future.value(declared);
+  Future<Rect> _displayViewBox(String svg, Rect declared) async {
+    // Only the two opening pages use a small region of the declared spread
+    // viewBox. Fit the complete painted artwork (including ornaments/frame),
+    // not just the ayah polygons, so decoration and hit regions stay aligned.
+    if (widget.page > 2) return declared;
 
-  String _svgWithViewBox(String svg, Rect viewBox) => svg;
+    try {
+      final pictureInfo = await vg.loadPicture(SvgStringLoader(svg), null);
+      try {
+        final rasterWidth = math.max(1, (declared.width * 2).round());
+        final rasterHeight = math.max(1, (declared.height * 2).round());
+        final image = await pictureInfo.picture.toImage(
+          rasterWidth,
+          rasterHeight,
+        );
+        try {
+          final bytes = await image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          );
+          if (bytes == null) return declared;
+
+          var minX = rasterWidth;
+          var minY = rasterHeight;
+          var maxX = -1;
+          var maxY = -1;
+          for (var y = 0; y < rasterHeight; y++) {
+            for (var x = 0; x < rasterWidth; x++) {
+              final alphaOffset = (y * rasterWidth + x) * 4 + 3;
+              if (bytes.getUint8(alphaOffset) <= 12) continue;
+              if (x < minX) minX = x;
+              if (y < minY) minY = y;
+              if (x > maxX) maxX = x;
+              if (y > maxY) maxY = y;
+            }
+          }
+          if (maxX < minX || maxY < minY) return declared;
+
+          final pixelBounds = Rect.fromLTRB(
+            minX.toDouble(),
+            minY.toDouble(),
+            (maxX + 1).toDouble(),
+            (maxY + 1).toDouble(),
+          );
+          return MushafViewBoxFitter.fit(
+                declaredViewBox: declared,
+                pixelBounds: pixelBounds,
+                rasterSize: Size(
+                  rasterWidth.toDouble(),
+                  rasterHeight.toDouble(),
+                ),
+              ) ??
+              declared;
+        } finally {
+          image.dispose();
+        }
+      } finally {
+        pictureInfo.picture.dispose();
+      }
+    } catch (error) {
+      debugPrint('Opening Mushaf page fit failed; using source viewBox: $error');
+      return declared;
+    }
+  }
+
+  String _svgWithViewBox(String svg, Rect viewBox) {
+    final value = [
+      viewBox.left.toStringAsFixed(4),
+      viewBox.top.toStringAsFixed(4),
+      viewBox.width.toStringAsFixed(4),
+      viewBox.height.toStringAsFixed(4),
+    ].join(' ');
+    return svg.replaceFirst(
+      RegExp(r'viewBox\\s*=\\s*["\\x27][^"\\x27]*["\\x27]'),
+      'viewBox="$value"',
+    );
+  }
 
   (int, int)? _hit(
     Offset point,
@@ -237,8 +313,9 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
                   return _errorView();
                 }
                 if (regions.isEmpty) return _errorView();
+                _displayViewBoxFuture ??= _displayViewBox(svg, viewBox);
                 return FutureBuilder<Rect>(
-                  future: _displayViewBox(svg, viewBox),
+                  future: _displayViewBoxFuture!,
                   builder: (context, boundsSnapshot) {
                     final displayViewBox = boundsSnapshot.data;
                     if (boundsSnapshot.hasError) return _errorView();

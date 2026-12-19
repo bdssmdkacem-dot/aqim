@@ -16,6 +16,7 @@ class ReasonScreen extends StatefulWidget {
 
 class _ReasonScreenState extends State<ReasonScreen> {
   String? picked;
+  bool _saving = false;
 
   @override
   Widget build(BuildContext context) {
@@ -25,8 +26,13 @@ class _ReasonScreenState extends State<ReasonScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
           children: [
-            Text('لماذا لم تصلِّ بعد؟',
+            Text('هل ترغب في تحديد سبب التأخير؟',
                 style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 6),
+            const Text(
+              'اختيار السبب اختياري. يمكنك المتابعة دون مشاركة أي تفاصيل.',
+              style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.6),
+            ),
             const SizedBox(height: 14),
             ...missedReasons.map((r) {
               final isPicked = picked == r;
@@ -43,10 +49,30 @@ class _ReasonScreenState extends State<ReasonScreen> {
                         ? AppColors.ember.withOpacity(0.06)
                         : Colors.white,
                   ),
-                  onPressed: () async {
-                    setState(() => picked = r);
-                    await context.read<AppState>().markMissed(widget.prayer, r);
-                  },
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          setState(() {
+                            picked = r;
+                            _saving = true;
+                          });
+                          try {
+                            await context.read<AppState>().markMissed(
+                                  widget.prayer,
+                                  r,
+                                );
+                          } catch (_) {
+                            if (!mounted) return;
+                            setState(() => picked = null);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('تعذّر حفظ الصلاة في رصيد القضاء. حاول مرة أخرى.'),
+                              ),
+                            );
+                          } finally {
+                            if (mounted) setState(() => _saving = false);
+                          }
+                        },
                   child:
                       Align(alignment: Alignment.centerRight, child: Text(r)),
                 ),

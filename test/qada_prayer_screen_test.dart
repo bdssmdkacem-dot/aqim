@@ -57,7 +57,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('جميع الصلوات التي فاتتك عبر السنوات'), findsOneWidget);
+    expect(find.textContaining('أدخل الرصيد المتراكم قبل بدء استخدام أقم'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('صلاة الفجر'),
@@ -132,7 +132,8 @@ void main() {
 
     expect(find.text('هدفك: 2 صلوات قضاء يومياً'), findsOneWidget);
     expect(find.text('المدة التقديرية: 3 أيام وفق هدفك الحالي.'), findsOneWidget);
-    expect(find.text('لا تُرسل هذه الخطة إشعارات. إنجازك يُحتسب من تسجيلات القضاء داخل أقم فقط.'), findsOneWidget);
+    expect(find.text('إضافة تذكير يومي اختياري'), findsOneWidget);
+    expect(find.textContaining('تذكير واحد يومياً في الوقت الذي تختاره'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

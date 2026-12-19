@@ -19,9 +19,9 @@ extension AppStateActions on AppState {
     final wasMissed = todayStatus[prayer] == PrayerStatus.missed;
     if (wasMissed) {
       final preferences = await SharedPreferences.getInstance();
-      await QadaPrayerTracker(preferences).completeRecordedMissed(
-        _qadaPrayer(prayer),
-      );
+      final tracker = QadaPrayerTracker(preferences);
+      await tracker.recordMissed(_qadaPrayer(prayer));
+      await tracker.completeRecordedMissed(_qadaPrayer(prayer));
     }
     todayStatus[prayer] = PrayerStatus.done;
     todayReasons.remove(prayer);
@@ -34,9 +34,9 @@ extension AppStateActions on AppState {
   Future<void> markQada(Prayer prayer) async {
     if (todayStatus[prayer] != PrayerStatus.missed) return;
     final preferences = await SharedPreferences.getInstance();
-    await QadaPrayerTracker(preferences).completeRecordedMissed(
-      _qadaPrayer(prayer),
-    );
+    final tracker = QadaPrayerTracker(preferences);
+    await tracker.recordMissed(_qadaPrayer(prayer));
+    await tracker.completeRecordedMissed(_qadaPrayer(prayer));
     todayStatus[prayer] = PrayerStatus.done;
     todayReasons.remove(prayer);
     await _persistActions();
@@ -53,7 +53,11 @@ extension AppStateActions on AppState {
     await NotificationService.instance.cancelMissedPrayer(prayer);
   }
 
-  Future<void> markMissed(Prayer prayer, String reason) async {
+  Future<void> markMissed(
+    Prayer prayer,
+    String reason, {
+    bool addToQada = false,
+  }) async {
     // Never increment the miss tally twice for the same current missed state.
     if (todayStatus[prayer] == PrayerStatus.missed) return;
 
@@ -64,8 +68,10 @@ extension AppStateActions on AppState {
     todayReasons[prayer] = reason;
     missTally[prayer] = previousTally + 1;
     try {
-      final preferences = await SharedPreferences.getInstance();
-      await QadaPrayerTracker(preferences).recordMissed(_qadaPrayer(prayer));
+      if (addToQada) {
+        final preferences = await SharedPreferences.getInstance();
+        await QadaPrayerTracker(preferences).recordMissed(_qadaPrayer(prayer));
+      }
       await _persistActions();
     } catch (_) {
       todayStatus[prayer] = previousStatus;

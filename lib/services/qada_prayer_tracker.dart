@@ -48,6 +48,8 @@ class QadaSnapshot {
 /// Local-only tracker. No account, network request, analytics or ad dependency.
 class QadaPrayerTracker {
   static const storageKey = 'aqim_qada_tracker_v1';
+  static const _recordedMissedKey = '${storageKey}_recorded_missed_v1';
+  static const _completedMissedKey = '${storageKey}_completed_missed_v1';
   final SharedPreferences _preferences;
   QadaPrayerTracker(this._preferences);
 
@@ -123,6 +125,83 @@ class QadaPrayerTracker {
     return _save(QadaSnapshot(prayers: updated, events: snapshot.events));
   }
 
+  String _missedEntryKey(QadaPrayer prayer, DateTime date) {
+    final local = date.toLocal();
+    final day = '${local.year.toString().padLeft(4, '0')}-'
+        '${local.month.toString().padLeft(2, '0')}-'
+        '${local.day.toString().padLeft(2, '0')}';
+    return '$day:${prayer.name}';
+  }
+
+  /// Adds a newly confirmed missed prayer to the lifetime balance once.
+  /// The date/prayer key prevents duplicate taps or repeated app launches
+  /// from counting the same missed prayer more than once.
+  Future<QadaSnapshot> recordMissed(
+    QadaPrayer prayer, {
+    DateTime? missedAt,
+  }) async {
+    final key = _missedEntryKey(prayer, missedAt ?? DateTime.now());
+    final recorded = _preferences.getStringList(_recordedMissedKey) ?? [];
+    if (recorded.contains(key)) return load();
+
+    final snapshot = load();
+    final current = snapshot.prayers[prayer]!;
+    if (current.total >= 1000000) {
+      throw StateError('The qada balance limit has been reached.');
+    }
+    final updatedPrayers = Map<QadaPrayer, QadaPrayerProgress>.from(
+      snapshot.prayers,
+    )..[prayer] = QadaPrayerProgress(
+        total: current.total + 1,
+        completed: current.completed,
+      );
+    final updated = QadaSnapshot(
+      prayers: updatedPrayers,
+      events: snapshot.events,
+    );
+    await _save(updated);
+    recorded.add(key);
+    await _preferences.setStringList(_recordedMissedKey, recorded);
+    return updated;
+  }
+
+  /// Completes the current day's missed entry only when that entry was
+  /// created by this tracker. Older daily-status records cannot consume a
+  /// user's manually entered historical qada balance.
+  Future<QadaSnapshot> completeRecordedMissed(
+    QadaPrayer prayer, {
+    DateTime? missedAt,
+    DateTime? completedAt,
+  }) async {
+    final key = _missedEntryKey(prayer, missedAt ?? DateTime.now());
+    final recorded = _preferences.getStringList(_recordedMissedKey) ?? [];
+    final completed = _preferences.getStringList(_completedMissedKey) ?? [];
+    if (!recorded.contains(key) || completed.contains(key)) return load();
+
+    final snapshot = load();
+    final current = snapshot.prayers[prayer]!;
+    if (current.remaining == 0) return snapshot;
+
+    final updatedPrayers = Map<QadaPrayer, QadaPrayerProgress>.from(
+      snapshot.prayers,
+    )..[prayer] = QadaPrayerProgress(
+        total: current.total,
+        completed: current.completed + 1,
+      );
+    final events = [
+      QadaEvent(
+        prayer: prayer,
+        completedAt: (completedAt ?? DateTime.now()).toUtc(),
+      ),
+      ...snapshot.events,
+    ].take(100).toList();
+    final updated = QadaSnapshot(prayers: updatedPrayers, events: events);
+    await _save(updated);
+    completed.add(key);
+    await _preferences.setStringList(_completedMissedKey, completed);
+    return updated;
+  }
+
   Future<QadaSnapshot> markCompleted(QadaPrayer prayer, {DateTime? completedAt}) async {
     final snapshot = load();
     final current = snapshot.prayers[prayer]!;
@@ -146,7 +225,14 @@ class QadaPrayerTracker {
         total: current.total,
         completed: (current.completed - 1).clamp(0, current.total).toInt(),
       );
+    final removedEvent = snapshot.events[index];
     final events = List<QadaEvent>.from(snapshot.events)..removeAt(index);
+    final key = _missedEntryKey(prayer, removedEvent.completedAt);
+    final completedMissed =
+        _preferences.getStringList(_completedMissedKey) ?? [];
+    if (completedMissed.remove(key)) {
+      await _preferences.setStringList(_completedMissedKey, completedMissed);
+    }
     return _save(QadaSnapshot(prayers: updated, events: events));
   }
 

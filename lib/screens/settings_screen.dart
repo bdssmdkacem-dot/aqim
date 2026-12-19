@@ -315,7 +315,7 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
               title: const Text('تذكير «هل صليت؟»',
                   style: TextStyle(fontWeight: FontWeight.w800)),
               subtitle: const Text(
-                'إشعار واحد بعد وقت الصلاة لتسجيل حالتها. يمكنك إيقافه متى شئت.',
+                'إشعار واحد بعد وقت كل صلاة لتسجيل حالتها. اختر التأخير أو أوقفه متى شئت.',
                 style: TextStyle(fontSize: 12),
               ),
             ),

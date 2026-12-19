@@ -26,7 +26,7 @@ extension AppStateActions on AppState {
 
   /// Marks a missed prayer as completed/qada exactly once.
   Future<void> markQada(Prayer prayer) async {
-    if (todayStatus[prayer] != PrayerStatus.missed) return;
+    if (todayStatus[prayer] == PrayerStatus.done) return;
     final preferences = await SharedPreferences.getInstance();
     final tracker = QadaPrayerTracker(preferences);
     await tracker.recordMissed(_qadaPrayer(prayer));

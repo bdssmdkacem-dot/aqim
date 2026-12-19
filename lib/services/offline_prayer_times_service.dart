@@ -13,6 +13,7 @@ class OfflinePrayerTimesService {
   static Map<Prayer, DateTime>? calculateToday({
     required double latitude,
     required double longitude,
+    Duration? timezoneOffsetOverride,
   }) {
     final now = DateTime.now();
     return calculateForDate(
@@ -34,7 +35,8 @@ class OfflinePrayerTimesService {
       // transition can happen before Fajr; midnight may still carry the old
       // GMT+1 offset while the prayer times later that day use GMT+0.
       final localNoon = DateTime(date.year, date.month, date.day, 12);
-      final tzOffsetHours = localNoon.timeZoneOffset.inMinutes / 60.0;
+      final tzOffsetHours =
+          (timezoneOffsetOverride ?? localNoon.timeZoneOffset).inMinutes / 60.0;
       final dhuhrLocal =
           12 + tzOffsetHours - longitude / 15 - sun.equationOfTime;
       final fajrH = _hourAngle(_moroccoFajrAngle, latitude, sun.declination);

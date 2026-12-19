@@ -292,8 +292,8 @@ class NotificationService {
         await _scheduleCheckIn(
             id: _idFor(prayer, 1),
             title: isJumuah
-                ? 'فاتتك صلاة الجمعة'
-                : 'فاتتك صلاة ${prayer.arabicName}',
+                ? 'تذكير بصلاة الجمعة'
+                : 'تذكير بصلاة ${prayer.arabicName}',
             body: 'هل أديتها؟ اضغط لتسجيل حالتها في أقم.',
             scheduledDate: missedTime,
             payload: '$_missedPrefix${prayer.name}');

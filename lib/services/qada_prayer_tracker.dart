@@ -84,7 +84,9 @@ class QadaPrayerTracker {
             events.add(QadaEvent(
               prayer: matches.first,
               completedAt: date,
-              sourceMissedKey: item['sourceMissedKey'] as String?,
+              sourceMissedKey: item['sourceMissedKey'] is String
+                  ? item['sourceMissedKey'] as String
+                  : null,
             ));
           }
         }

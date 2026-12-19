@@ -17,12 +17,6 @@ extension AppStateActions on AppState {
 
   Future<void> markDone(Prayer prayer) async {
     final wasMissed = todayStatus[prayer] == PrayerStatus.missed;
-    if (wasMissed) {
-      final preferences = await SharedPreferences.getInstance();
-      final tracker = QadaPrayerTracker(preferences);
-      await tracker.recordMissed(_qadaPrayer(prayer));
-      await tracker.completeRecordedMissed(_qadaPrayer(prayer));
-    }
     todayStatus[prayer] = PrayerStatus.done;
     todayReasons.remove(prayer);
     await _persistActions();

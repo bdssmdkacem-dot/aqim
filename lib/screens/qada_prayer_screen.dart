@@ -187,7 +187,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
               const SizedBox(height: 18),
               Text('رصيد القضاء المتبقي منذ بدء وجوب الصلاة', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 6),
-              const Text('أدخل الرصيد المتراكم قبل بدء استخدام أقم لكل فرض، بعد طرح ما سبق أن قضيته. بعد ذلك يضيف أقم تلقائياً إلى الرصيد كل صلاة تؤكد أنها فاتتك من تذكير «هل صليت؟»، ويخصمها عند تسجيل قضائها. يمكنك تعديل الأعداد والتراجع عن التسجيلات.', style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.6)),
+              const Text('أدخل الرصيد المتراكم قبل بدء استخدام أقم لكل فرض، بعد طرح ما سبق أن قضيته. عند تسجيل صلاة فائتة، يمكنك اختيار إضافتها إلى رصيد القضاء أو تسجيل الفوات فقط. ويخصم أقم ما أضفته عند تسجيل قضائه. يمكنك تعديل الأعداد والتراجع عن التسجيلات.', style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.6)),
               const SizedBox(height: 10),
               for (final prayer in QadaPrayer.values) ...[
                 _prayerCard(prayer),

@@ -87,7 +87,7 @@ extension AppStateActions on AppState {
       id: 'missed-prayer-$dateKey-${prayer.name}',
       title: 'صلاة فائتة: ${prayer.arabicName}',
       body:
-          'فات وقت ${prayer.arabicName}. اضغط هنا للانتقال مباشرة إلى تسجيل القضاء.',
+          'سجّل حالتها، واختر إن كنت تريد إضافتها إلى رصيد القضاء.',
       createdAt: now,
     );
     notifyAppStateChanged();

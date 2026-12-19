@@ -214,17 +214,53 @@ class QadaPrayerTracker {
     return updated;
   }
 
-  Future<QadaSnapshot> markCompleted(QadaPrayer prayer, {DateTime? completedAt}) async {
+  Future<QadaSnapshot> markCompleted(
+    QadaPrayer prayer, {
+    DateTime? completedAt,
+  }) async {
     final snapshot = load();
     final current = snapshot.prayers[prayer]!;
-    if (current.remaining == 0) throw StateError('No remaining prayers for this prayer.');
+    if (current.remaining == 0) {
+      throw StateError('No remaining prayers for this prayer.');
+    }
+
+    final recorded = _preferences.getStringList(_recordedMissedKey) ?? [];
+    final completedMissed =
+        _preferences.getStringList(_completedMissedKey) ?? [];
+    final todayKey = _missedEntryKey(prayer, DateTime.now());
+    String? sourceKey;
+    if (recorded.contains(todayKey) && !completedMissed.contains(todayKey)) {
+      sourceKey = todayKey;
+    } else {
+      for (final key in recorded.reversed) {
+        if (key.endsWith(':${prayer.name}') &&
+            !completedMissed.contains(key)) {
+          sourceKey = key;
+          break;
+        }
+      }
+    }
+
     final updated = Map<QadaPrayer, QadaPrayerProgress>.from(snapshot.prayers)
-      ..[prayer] = QadaPrayerProgress(total: current.total, completed: current.completed + 1);
+      ..[prayer] = QadaPrayerProgress(
+        total: current.total,
+        completed: current.completed + 1,
+      );
     final events = [
-      QadaEvent(prayer: prayer, completedAt: (completedAt ?? DateTime.now()).toUtc()),
+      QadaEvent(
+        prayer: prayer,
+        completedAt: (completedAt ?? DateTime.now()).toUtc(),
+        sourceMissedKey: sourceKey,
+      ),
       ...snapshot.events,
     ].take(100).toList();
-    return _save(QadaSnapshot(prayers: updated, events: events));
+    final result = QadaSnapshot(prayers: updated, events: events);
+    await _save(result);
+    if (sourceKey != null) {
+      completedMissed.add(sourceKey);
+      await _preferences.setStringList(_completedMissedKey, completedMissed);
+    }
+    return result;
   }
 
   Future<QadaSnapshot> undoLast(QadaPrayer prayer) async {

@@ -13,7 +13,6 @@ class OfflinePrayerTimesService {
   static Map<Prayer, DateTime>? calculateToday({
     required double latitude,
     required double longitude,
-    Duration? timezoneOffsetOverride,
   }) {
     final now = DateTime.now();
     return calculateForDate(
@@ -26,6 +25,7 @@ class OfflinePrayerTimesService {
     required DateTime date,
     required double latitude,
     required double longitude,
+    Duration? timezoneOffsetOverride,
   }) {
     try {
       final localDate = DateTime(date.year, date.month, date.day);

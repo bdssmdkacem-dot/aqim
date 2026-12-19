@@ -68,10 +68,21 @@ void main() {
     expect(correctedStatus.completed, 0);
     expect(correctedStatus.remaining, 1);
 
-    await state.markQada(Prayer.dhuhr);
-    final qadaCompleted = tracker.load().prayers[QadaPrayer.dhuhr]!;
-    expect(qadaCompleted.completed, 1);
-    expect(qadaCompleted.remaining, 0);
+    expect(state.todayStatus[Prayer.dhuhr], PrayerStatus.done);
+  });
+
+  test('a user can confirm qada directly from a prayer notification', () async {
+    final state = AppState();
+    final preferences = await SharedPreferences.getInstance();
+    final tracker = QadaPrayerTracker(preferences);
+
+    await state.markQada(Prayer.asr);
+
+    final progress = tracker.load().prayers[QadaPrayer.asr]!;
+    expect(progress.total, 1);
+    expect(progress.completed, 1);
+    expect(progress.remaining, 0);
+    expect(state.todayStatus[Prayer.asr], PrayerStatus.done);
   });
 
   test('marking an already completed prayer does not create qada debt', () async {

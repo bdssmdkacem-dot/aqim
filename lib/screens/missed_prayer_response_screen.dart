@@ -52,14 +52,14 @@ class MissedPrayerResponseScreen extends StatelessWidget {
                         color: AppColors.ember, size: 36),
                   ),
                   const SizedBox(height: 16),
-                  Text('فاتتك صلاة ${prayer.arabicName}',
+                  Text('هل أديت صلاة ${prayer.arabicName}؟',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.amiri(
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
                           color: AppColors.ivory)),
                   const SizedBox(height: 7),
-                  Text('اختر حالتها مرة واحدة ليُحدَّث سجل أقم.',
+                  Text('سجّل حالتها ليبقى تتبعك دقيقاً.',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.cairo(
                           fontSize: 12.5, color: AppColors.inkSoft)),
@@ -75,8 +75,8 @@ class MissedPrayerResponseScreen extends StatelessWidget {
             const SizedBox(height: 8),
             _ChoiceButton(
               icon: Icons.check_circle_rounded,
-              title: 'صليت',
-              subtitle: 'تمت الصلاة — سيُغلق تذكيرها الفائت.',
+              title: 'نعم، صليتها',
+              subtitle: 'سجّلها كمؤداة وأغلق هذا التذكير.',
               color: AppColors.sage,
               onTap: () async {
                 await state.markDone(prayer);
@@ -87,7 +87,7 @@ class MissedPrayerResponseScreen extends StatelessWidget {
             _ChoiceButton(
               icon: Icons.schedule_rounded,
               title: 'لم أصلِّ بعد',
-              subtitle: 'سجّل سبب التأخير واختر الخطوة التالية.',
+              subtitle: 'سجّل حالتها، وأضفها إلى برنامج القضاء.',
               color: AppColors.ember,
               onTap: () {
                 Navigator.of(context).push(

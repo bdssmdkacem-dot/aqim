@@ -66,10 +66,15 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   }
 
   Future<void> _persistDailyPlan(QadaDailyPlan updated) async {
+    final disableExistingReminder =
+        _dailyPlan.reminderEnabled && !updated.reminderEnabled;
     try {
       await updated.save(_preferences!);
       if (mounted) setState(() => _dailyPlan = updated);
-      await _syncDailyReminder(plan: updated);
+      await _syncDailyReminder(
+        plan: updated,
+        forceCancel: disableExistingReminder,
+      );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -129,6 +134,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   Future<void> _syncDailyReminder({
     QadaDailyPlan? plan,
     QadaSnapshot? snapshot,
+    bool forceCancel = false,
   }) async {
     final currentPlan = plan ?? _dailyPlan;
     final currentSnapshot = snapshot ?? _snapshot;
@@ -142,7 +148,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
           hour: currentPlan.reminderHour,
           minute: currentPlan.reminderMinute,
         );
-      } else if (currentPlan.reminderEnabled) {
+      } else if (currentPlan.reminderEnabled || forceCancel) {
         await notifications.cancelQadaDailyReminder();
       }
     } catch (_) {

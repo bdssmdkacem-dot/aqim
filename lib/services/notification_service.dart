@@ -356,7 +356,9 @@ class NotificationService {
           scheduledDate: prayerTime, payload: prayer.name);
       }
       final missedTime = prayerTime.add(Duration(minutes: afterMinutes));
-      if (missedCheckInEnabled && missedTime.isAfter(now)) {
+      if (!missedCheckInEnabled) {
+        await _plugin.cancel(id: base + 1);
+      } else if (missedTime.isAfter(now)) {
         await _scheduleCheckIn(
           id: base + 1,
           title: isJumuah ? 'فاتتك صلاة الجمعة' : 'فاتتك صلاة ${prayer.arabicName}',

@@ -54,7 +54,14 @@ extension AppStateActions on AppState {
     bool addToQada = false,
   }) async {
     // Never increment the miss tally twice for the same current missed state.
-    if (todayStatus[prayer] == PrayerStatus.missed) return;
+    // The user may still explicitly add that existing entry to the qada balance.
+    if (todayStatus[prayer] == PrayerStatus.missed) {
+      if (addToQada) {
+        final preferences = await SharedPreferences.getInstance();
+        await QadaPrayerTracker(preferences).recordMissed(_qadaPrayer(prayer));
+      }
+      return;
+    }
 
     final previousStatus = todayStatus[prayer] ?? PrayerStatus.pending;
     final previousReason = todayReasons[prayer];

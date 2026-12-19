@@ -96,6 +96,34 @@ void main() {
     expect(completedAgain.prayers[QadaPrayer.maghrib]!.completed, 1);
   });
 
+  test('undoing an unrelated same-day qada event preserves missed-entry idempotency', () async {
+    final missedAt = DateTime.now();
+    await tracker.recordMissed(QadaPrayer.asr, missedAt: missedAt);
+    await tracker.completeRecordedMissed(
+      QadaPrayer.asr,
+      missedAt: missedAt,
+      completedAt: missedAt,
+    );
+    await tracker.setRemaining(QadaPrayer.asr, 1);
+    await tracker.markCompleted(QadaPrayer.asr, completedAt: missedAt);
+
+    await tracker.undoLast(QadaPrayer.asr);
+    final afterManualUndo = await tracker.completeRecordedMissed(
+      QadaPrayer.asr,
+      missedAt: missedAt,
+      completedAt: missedAt,
+    );
+    expect(afterManualUndo.prayers[QadaPrayer.asr]!.completed, 1);
+
+    await tracker.undoLast(QadaPrayer.asr);
+    final afterMissedUndo = await tracker.completeRecordedMissed(
+      QadaPrayer.asr,
+      missedAt: missedAt,
+      completedAt: missedAt,
+    );
+    expect(afterMissedUndo.prayers[QadaPrayer.asr]!.completed, 1);
+  });
+
   test('records completion, reduces remaining and persists history', () async {
     await tracker.setTotal(QadaPrayer.dhuhr, 3);
     final timestamp = DateTime.utc(2026, 12, 16, 12);

@@ -98,7 +98,7 @@ object AdhanAlarmScheduler {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_ENABLED, false)) return
         rescheduleStored(context)
-        refreshCurrentDayAsync(context)
+        refreshCurrentAndTomorrowAsync(context)
     }
 
     /** Used for TIME_SET/TIMEZONE_CHANGED: refresh before replacing valid stored alarms. */

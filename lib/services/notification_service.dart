@@ -251,6 +251,8 @@ class NotificationService {
     final selectedPrePrayers = (prefs.getStringList('pre_prayer_prayers') ??
             Prayer.values.map((p) => p.name).toList())
         .toSet();
+    final missedCheckInEnabled =
+        prefs.getBool('missed_checkin_enabled') ?? true;
 
     for (final entry in realTimes.entries) {
       final prayer = entry.key;
@@ -286,7 +288,7 @@ class NotificationService {
             body: 'حيّ على الصلاة، حيّ على الفلاح.',
             scheduledDate: prayerTime,
             payload: prayer.name);
-      if (missedTime.isAfter(now))
+      if (missedCheckInEnabled && missedTime.isAfter(now))
         await _scheduleCheckIn(
             id: _idFor(prayer, 1),
             title: isJumuah
@@ -323,6 +325,8 @@ class NotificationService {
     final prePrayerEnabled = prefs.getBool('pre_prayer_enabled') ?? true;
     final selectedPrePrayers = (prefs.getStringList('pre_prayer_prayers') ??
             Prayer.values.map((p) => p.name).toList()).toSet();
+    final missedCheckInEnabled =
+        prefs.getBool('missed_checkin_enabled') ?? true;
 
     for (final entry in tomorrowTimes.entries) {
       final prayer = entry.key;
@@ -352,7 +356,7 @@ class NotificationService {
           scheduledDate: prayerTime, payload: prayer.name);
       }
       final missedTime = prayerTime.add(Duration(minutes: afterMinutes));
-      if (missedTime.isAfter(now)) {
+      if (missedCheckInEnabled && missedTime.isAfter(now)) {
         await _scheduleCheckIn(
           id: base + 1,
           title: isJumuah ? 'فاتتك صلاة الجمعة' : 'فاتتك صلاة ${prayer.arabicName}',

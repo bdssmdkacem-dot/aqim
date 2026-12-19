@@ -17,7 +17,7 @@ This checklist applies to the final signed release candidate. Automated success 
 ## Prayer and Adhan
 - [ ] Compare prayer times in Morocco and a non-Morocco timezone, online and offline
 - [ ] Verify local-date rollover, DST/timezone changes, and estimated-time labeling
-- [ ] Verify Adhan refresh, next-day scheduling, reboot restoration, connectivity loss, and no duplicate playback
+- [ ] Verify Adhan refresh, independent today/tomorrow alarm sets, next-day offline scheduling, reboot restoration, connectivity loss, timezone changes, and no duplicate playback
 - [ ] Verify an incomplete or malformed AlAdhan response never replaces a complete stored alarm schedule
 
 ## Quran

@@ -1,0 +1,45 @@
+import 'package:aqim/models/prayer.dart';
+import 'package:aqim/services/qada_prayer_tracker.dart';
+import 'package:aqim/state/app_state.dart';
+import 'package:aqim/state/app_state_actions.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  test('confirming a missed prayer adds it once and qada completion closes it',
+      () async {
+    final state = AppState();
+    final preferences = await SharedPreferences.getInstance();
+    final tracker = QadaPrayerTracker(preferences);
+
+    await state.markMissed(Prayer.fajr, 'انشغال');
+    expect(tracker.load().prayers[QadaPrayer.fajr]!.remaining, 1);
+
+    await state.markMissed(Prayer.fajr, 'انشغال');
+    expect(tracker.load().prayers[QadaPrayer.fajr]!.remaining, 1);
+
+    await state.markQada(Prayer.fajr);
+    final completed = tracker.load().prayers[QadaPrayer.fajr]!;
+    expect(completed.remaining, 0);
+    expect(completed.completed, 1);
+
+    await state.markQada(Prayer.fajr);
+    expect(tracker.load().prayers[QadaPrayer.fajr]!.completed, 1);
+  });
+
+  test('marking an already completed prayer does not create qada debt', () async {
+    final state = AppState();
+    final preferences = await SharedPreferences.getInstance();
+    final tracker = QadaPrayerTracker(preferences);
+
+    await state.markDone(Prayer.dhuhr);
+    expect(tracker.load().remaining, 0);
+    expect(tracker.load().total, 0);
+  });
+}

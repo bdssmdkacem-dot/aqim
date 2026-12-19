@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/prayer.dart';
 import '../services/notification_inbox_service.dart';
 import '../services/notification_service.dart';
+import '../services/qada_prayer_tracker.dart';
 import 'app_state.dart';
 
 /// UI-facing actions kept separate from the core state implementation.
@@ -16,6 +17,12 @@ extension AppStateActions on AppState {
 
   Future<void> markDone(Prayer prayer) async {
     final wasMissed = todayStatus[prayer] == PrayerStatus.missed;
+    if (wasMissed) {
+      final preferences = await SharedPreferences.getInstance();
+      await QadaPrayerTracker(preferences).completeRecordedMissed(
+        _qadaPrayer(prayer),
+      );
+    }
     todayStatus[prayer] = PrayerStatus.done;
     todayReasons.remove(prayer);
     await _persistActions();
@@ -26,6 +33,10 @@ extension AppStateActions on AppState {
   /// Marks a missed prayer as completed/qada exactly once.
   Future<void> markQada(Prayer prayer) async {
     if (todayStatus[prayer] != PrayerStatus.missed) return;
+    final preferences = await SharedPreferences.getInstance();
+    await QadaPrayerTracker(preferences).completeRecordedMissed(
+      _qadaPrayer(prayer),
+    );
     todayStatus[prayer] = PrayerStatus.done;
     todayReasons.remove(prayer);
     await _persistActions();
@@ -49,6 +60,8 @@ extension AppStateActions on AppState {
     todayStatus[prayer] = PrayerStatus.missed;
     todayReasons[prayer] = reason;
     missTally[prayer] = (missTally[prayer] ?? 0) + 1;
+    final preferences = await SharedPreferences.getInstance();
+    await QadaPrayerTracker(preferences).recordMissed(_qadaPrayer(prayer));
     await _persistActions();
 
     // Create the inbox card at the moment the prayer becomes missed, rather
@@ -150,6 +163,21 @@ extension AppStateActions on AppState {
   List<Prayer> get missedTodayPrayers => activePrayers
       .where((p) => todayStatus[p] == PrayerStatus.missed)
       .toList();
+
+  QadaPrayer _qadaPrayer(Prayer prayer) {
+    switch (prayer) {
+      case Prayer.fajr:
+        return QadaPrayer.fajr;
+      case Prayer.dhuhr:
+        return QadaPrayer.dhuhr;
+      case Prayer.asr:
+        return QadaPrayer.asr;
+      case Prayer.maghrib:
+        return QadaPrayer.maghrib;
+      case Prayer.isha:
+        return QadaPrayer.isha;
+    }
+  }
 
   Future<void> _persistActions() async {
     final prefs = await SharedPreferences.getInstance();

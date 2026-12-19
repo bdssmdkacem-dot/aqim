@@ -28,6 +28,19 @@ void main() {
     expect(source, contains('setAndAllowWhileIdle('));
   });
 
+  test('boot restoration refreshes both local calendar dates', () {
+    final source = File(
+      'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
+    ).readAsStringSync();
+    final start = source.indexOf('fun requestReschedule');
+    final end = source.indexOf('fun requestSystemTimeReschedule', start);
+    expect(start, greaterThanOrEqualTo(0));
+    expect(end, greaterThan(start));
+    final method = source.substring(start, end);
+    expect(method, contains('rescheduleStored(context)'));
+    expect(method, contains('refreshCurrentAndTomorrowAsync(context)'));
+  });
+
   test('system time refresh invalidates stale timezone alarms first', () {
     final source = File(
       'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',

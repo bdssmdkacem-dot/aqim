@@ -373,7 +373,15 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            if (!_dailyPlan.reminderEnabled)
+            if (_snapshot.remaining == 0)
+              const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  'اكتمل رصيد القضاء؛ لا حاجة إلى تذكير يومي.',
+                  style: TextStyle(color: AppColors.success, fontSize: 11),
+                ),
+              )
+            else if (!_dailyPlan.reminderEnabled)
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: OutlinedButton.icon(

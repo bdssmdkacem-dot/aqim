@@ -294,7 +294,7 @@ class NotificationService {
             title: isJumuah
                 ? 'فاتتك صلاة الجمعة'
                 : 'فاتتك صلاة ${prayer.arabicName}',
-            body: 'اضغط هنا لتجيب مباشرة: هل صليتها أم لا؟',
+            body: 'هل أديتها؟ اضغط لتسجيل حالتها في أقم.',
             scheduledDate: missedTime,
             payload: '$_missedPrefix${prayer.name}');
     }
@@ -361,8 +361,8 @@ class NotificationService {
       } else if (missedTime.isAfter(now)) {
         await _scheduleCheckIn(
           id: base + 1,
-          title: isJumuah ? 'فاتتك صلاة الجمعة' : 'فاتتك صلاة ${prayer.arabicName}',
-          body: 'اضغط هنا لتجيب مباشرة: هل صليتها أم لا؟',
+          title: isJumuah ? 'تذكير بصلاة الجمعة' : 'تذكير بصلاة ${prayer.arabicName}',
+          body: 'هل أديتها؟ اضغط لتسجيل حالتها في أقم.',
           scheduledDate: missedTime,
           payload: '$_missedPrefix${prayer.name}');
       }

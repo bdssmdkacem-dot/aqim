@@ -91,6 +91,18 @@ void main() {
     expect(refresh, isNot(contains('cancelAllStoredAlarms(context)')));
   });
 
+  test('native tomorrow Adhan IDs replace Flutter offline safety IDs', () {
+    final native = File(
+      'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
+    ).readAsStringSync();
+    final flutter = File('lib/services/notification_service.dart')
+        .readAsStringSync();
+
+    expect(native, contains('TOMORROW_ID_OFFSET = 10000'));
+    expect(flutter, contains('const offset = 10000'));
+    expect(flutter, contains('id: base + 2'));
+  });
+
   test('unused raw Adhan duplicates are not packaged', () {
     const duplicateAdhanFiles = [
       'adhan.mp3',

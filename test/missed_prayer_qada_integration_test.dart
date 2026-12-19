@@ -71,6 +71,26 @@ void main() {
     expect(state.todayStatus[Prayer.dhuhr], PrayerStatus.done);
   });
 
+  test('qada screen completion and missed card cannot count the same prayer twice',
+      () async {
+    final state = AppState();
+    final preferences = await SharedPreferences.getInstance();
+    final tracker = QadaPrayerTracker(preferences);
+
+    await state.markMissed(
+      Prayer.fajr,
+      'نسيت',
+      addToQada: true,
+    );
+    await tracker.markCompleted(QadaPrayer.fajr);
+    await state.markQada(Prayer.fajr);
+
+    final progress = tracker.load().prayers[QadaPrayer.fajr]!;
+    expect(progress.total, 1);
+    expect(progress.completed, 1);
+    expect(progress.remaining, 0);
+  });
+
   test('a user can confirm qada directly from a prayer notification', () async {
     final state = AppState();
     final preferences = await SharedPreferences.getInstance();

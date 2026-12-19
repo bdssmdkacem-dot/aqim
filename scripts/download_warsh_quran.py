@@ -15,7 +15,7 @@ from pathlib import Path
 
 SOURCE_URL = "https://api.quranpedia.net/dumps/mushafs-4.json.gz"
 SOURCE_PAGE = "https://quranpedia.net/dumps"
-EXPECTED_VERSION = "2026-12-16"
+EXPECTED_VERSION = "2026-12-19"
 OUT = Path("assets/quran/warsh.json")
 PAGE_COUNT = 604
 SURAH_COUNT = 114

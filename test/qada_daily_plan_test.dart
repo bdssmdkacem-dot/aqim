@@ -63,41 +63,6 @@ void main() {
     expect(plan.reminderTimeLabel, '23:00');
   });
 
-  test('qada reminder preferences persist and can be edited or disabled', () async {
-    final preferences = await SharedPreferences.getInstance();
-    final defaults = QadaDailyPlan.load(preferences);
-    expect(defaults.reminderEnabled, isFalse);
-    expect(defaults.reminderTimeLabel, '20:30');
-
-    final configured = defaults.copyWith(
-      enabled: true,
-      reminderEnabled: true,
-      reminderHour: 7,
-      reminderMinute: 5,
-    );
-    await configured.save(preferences);
-    final restored = QadaDailyPlan.load(preferences);
-    expect(restored.reminderEnabled, isTrue);
-    expect(restored.reminderHour, 7);
-    expect(restored.reminderMinute, 5);
-    expect(restored.reminderTimeLabel, '07:05');
-
-    final disabled = restored.copyWith(reminderEnabled: false);
-    await disabled.save(preferences);
-    expect(QadaDailyPlan.load(preferences).reminderEnabled, isFalse);
-  });
-
-  test('invalid saved qada reminder time is safely clamped', () async {
-    SharedPreferences.setMockInitialValues({
-      '${QadaDailyPlan.storageKey}_reminder_hour': 99,
-      '${QadaDailyPlan.storageKey}_reminder_minute': -8,
-    });
-    final plan = QadaDailyPlan.load(await SharedPreferences.getInstance());
-    expect(plan.reminderHour, 23);
-    expect(plan.reminderMinute, 0);
-    expect(plan.reminderTimeLabel, '23:00');
-  });
-
   test('daily progress counts only qada events from the local calendar day', () async {
     final preferences = await SharedPreferences.getInstance();
     final tracker = QadaPrayerTracker(preferences);

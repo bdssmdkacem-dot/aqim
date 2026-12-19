@@ -41,7 +41,7 @@ Compared with the PR #17 baseline above, the Quran branch adds about 0.66 MiB to
 
 ## Quran SVG page-cache storage footprint
 
-The upstream Quran.ws GitHub tree currently contains 604 SVG pages and 604 ayah-region JSON files per riwaya. The raw repository sizes for the two KFQC editions are approximately:
+The pinned Quran.ws release `v1.1.1` contains 604 SVG pages and 604 ayah-region JSON files per riwaya. The raw repository sizes for the two KFQC editions are approximately:
 - Hafs: 356.65 MiB for SVG plus JSON.
 - Warsh: 330.55 MiB for SVG plus JSON.
 

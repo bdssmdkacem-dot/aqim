@@ -165,14 +165,37 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
     try {
       final pictureInfo = await vg.loadPicture(SvgStringLoader(svg), null);
       try {
+        final sourceSize = pictureInfo.size;
+        if (sourceSize.isEmpty ||
+            (sourceSize.aspectRatio - declared.width / declared.height).abs() >
+                0.02) {
+          return declared;
+        }
         final rasterWidth = math.max(1, (declared.width * 2).round());
         final rasterHeight = math.max(1, (declared.height * 2).round());
-        final image = await pictureInfo.picture.toImage(
-          rasterWidth,
-          rasterHeight,
+        final recorder = ui.PictureRecorder();
+        final canvas = ui.Canvas(
+          recorder,
+          Rect.fromLTWH(
+            0,
+            0,
+            rasterWidth.toDouble(),
+            rasterHeight.toDouble(),
+          ),
         );
+        canvas.scale(
+          rasterWidth / sourceSize.width,
+          rasterHeight / sourceSize.height,
+        );
+        canvas.drawPicture(pictureInfo.picture);
+        final rasterPicture = recorder.endRecording();
         try {
-          final bytes = await image.toByteData(
+          final image = await rasterPicture.toImage(
+            rasterWidth,
+            rasterHeight,
+          );
+          try {
+            final bytes = await image.toByteData(
             format: ui.ImageByteFormat.rawRgba,
           );
           if (bytes == null) return declared;
@@ -208,8 +231,11 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
                 ),
               ) ??
               declared;
+          } finally {
+            image.dispose();
+          }
         } finally {
-          image.dispose();
+          rasterPicture.dispose();
         }
       } finally {
         pictureInfo.picture.dispose();

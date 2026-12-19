@@ -91,6 +91,23 @@ void main() {
     expect(progress.remaining, 0);
   });
 
+  test('a previously recorded missed status can be added to qada later', () async {
+    final state = AppState();
+    final preferences = await SharedPreferences.getInstance();
+    final tracker = QadaPrayerTracker(preferences);
+
+    await state.markMissed(Prayer.maghrib, 'كنت خارج المنزل');
+    expect(tracker.load().remaining, 0);
+
+    await state.markMissed(
+      Prayer.maghrib,
+      'كنت خارج المنزل',
+      addToQada: true,
+    );
+    expect(tracker.load().prayers[QadaPrayer.maghrib]!.remaining, 1);
+    expect(state.missTally[Prayer.maghrib], 1);
+  });
+
   test('a user can confirm qada directly from a prayer notification', () async {
     final state = AppState();
     final preferences = await SharedPreferences.getInstance();

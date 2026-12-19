@@ -8,8 +8,8 @@ import '../state/app_state_actions.dart';
 import '../theme/app_theme.dart';
 import 'reason_screen.dart';
 
-/// شاشة مباشرة من إشعار الصلاة الفائتة: قرار واحد فقط، ثم يتم تحديث السجل
-/// وإلغاء إشعار الصلاة الفائتة عند اختيار «صليتها».
+/// شاشة مباشرة من تذكير حالة الصلاة: يختار المستخدم أداءها في وقتها،
+/// أو قضاءها، أو تسجيل أنها لم تُؤدَّ بعد.
 class MissedPrayerResponseScreen extends StatelessWidget {
   final Prayer prayer;
 
@@ -75,11 +75,22 @@ class MissedPrayerResponseScreen extends StatelessWidget {
             const SizedBox(height: 8),
             _ChoiceButton(
               icon: Icons.check_circle_rounded,
-              title: 'نعم، صليتها',
-              subtitle: 'سجّلها كمؤداة وأغلق هذا التذكير.',
+              title: 'أديتها في وقتها',
+              subtitle: 'صحّح سجل اليوم دون تغيير رصيد القضاء.',
               color: AppColors.sage,
               onTap: () async {
                 await state.markDone(prayer);
+                if (context.mounted) Navigator.of(context).pop();
+              },
+            ),
+            const SizedBox(height: 10),
+            _ChoiceButton(
+              icon: Icons.replay_rounded,
+              title: 'قضيتها بعد وقتها',
+              subtitle: 'سجّل قضاءها وخصمها من رصيدك إن كانت مضافة.',
+              color: AppColors.gold,
+              onTap: () async {
+                await state.markQada(prayer);
                 if (context.mounted) Navigator.of(context).pop();
               },
             ),
@@ -105,7 +116,7 @@ class MissedPrayerResponseScreen extends StatelessWidget {
                 border: Border.all(color: AppColors.paperLine),
               ),
               child: Text(
-                'لن يظهر لك زوج آخر من أزرار «صليت / لم أصلِّ بعد» في نفس الشاشة.',
+                'اختر الحالة الأقرب لما حدث. يمكنك تعديل تذكيرات الصلاة أو إيقافها من الإعدادات.',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.cairo(
                     fontSize: 10.5, color: AppColors.textMuted, height: 1.6),

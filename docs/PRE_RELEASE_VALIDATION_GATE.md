@@ -32,7 +32,7 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Verify the qada screen, missed-prayer card, and notification response cannot double-count the same qada completion
 - [ ] Verify notification check-in settings: enabled/disabled, selected delay, current-day and next-day scheduling/cancellation
 - [ ] Verify daily target, today's progress, estimated days, pause/resume, editable reminder time, opt-in permission, tap-through to qada, cancellation, and reboot restoration
-- [ ] Verify qada reminders are silent, once daily, use inexact scheduling, and stop when the plan is paused or the outstanding balance reaches zero
+- [ ] Verify qada reminders are silent, once daily, use inexact scheduling, skip the day after its target is met, and stop when the plan is paused or the outstanding balance reaches zero
 - [ ] Verify commercial redistribution rights and attribution for all 76 bundled audio recordings in `docs/AUDIO_RIGHTS_REGISTER.md`; replace or exclude any unlicensed file
 - [ ] Verify Quran SVG artwork provenance and KFQC digital-use terms, plus CC BY 4.0 polygon-layer notice
 - [ ] Verify the in-app Quran source page displays Tanzil copyright/CC BY 3.0 terms and source link, plus Quranpedia, Quran.ws, and KFQC provenance; confirm the shipped Uthmani text remains verbatim from the pinned corpus commit

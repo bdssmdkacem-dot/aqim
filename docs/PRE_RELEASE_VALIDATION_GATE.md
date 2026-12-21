@@ -21,8 +21,8 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Verify an incomplete or malformed AlAdhan response never replaces a complete stored alarm schedule
 
 ## Quran
-- [ ] Verify Hafs and Warsh page rendering on pages 1, 2, 3, a surah transition, a juz/hizb boundary, and a late page
-- [ ] Verify opening pages 1–2 are fitted as single printed pages without clipping ornaments or misaligning ayah hit regions
+- [ ] Capture and review Hafs and Warsh page screenshots on pages 1, 2, 3, a surah transition, a juz/hizb boundary, and a late page; compare each to the canonical KFQC source artwork
+- [ ] Verify opening pages 1–2 are fitted as single printed pages without clipping ornaments or misaligning ayah hit regions; tap the first, middle, and last ayah regions and confirm the correct surah/ayah
 - [ ] Verify SVG fit, ayah tap/long-press mapping, reciter selection, audio, search, and surah navigation
 - [ ] Verify first-download behavior, offline reopen, text fallback, corrupt-cache recovery, and retry
 
@@ -33,7 +33,7 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Verify notification check-in settings: enabled/disabled, selected delay, current-day and next-day scheduling/cancellation
 - [ ] Verify daily target, today's progress, estimated days, pause/resume, editable reminder time, opt-in permission, tap-through to qada, cancellation, and reboot restoration
 - [ ] Verify qada reminders are silent, once daily, use inexact scheduling, skip the day after its target is met, and stop when the plan is paused or the outstanding balance reaches zero
-- [ ] Verify commercial redistribution rights and attribution for all 76 bundled audio recordings in `docs/AUDIO_RIGHTS_REGISTER.md`; replace or exclude any unlicensed file
+- [ ] Verify commercial redistribution rights and attribution for all 84 bundled MP3 recordings in `docs/AUDIO_RIGHTS_REGISTER.md`; replace or exclude any unlicensed file
 - [ ] Verify Quran SVG artwork provenance and KFQC digital-use terms, plus CC BY 4.0 polygon-layer notice
 - [ ] Verify the in-app Quran source page displays Tanzil copyright/CC BY 3.0 terms and source link, plus Quranpedia, Quran.ws, and KFQC provenance; confirm the shipped Uthmani text remains verbatim from the pinned corpus commit
 - [ ] Confirm the Warsh data version matches the reviewed Quranpedia release and its provenance is recorded
@@ -48,8 +48,18 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Measure store visitors, install clicks, conversion, retention, and ad revenue after release
 
 ## Manual device gate
-- [ ] Install the final APK on a real Android 13 device
+- [ ] Install the exact APK from the successful CI artifact on a real Android 13 device; record the artifact SHA-256 and installed build version
 - [ ] Verify notifications, alarm sound, battery restrictions, app restart, offline behavior, narrow-screen layout, and audio playback
-- [ ] Confirm no crash, ANR, duplicate Adhan, or data loss during the test cycle
+- [ ] Capture evidence: app/build version, Android version, timezone, notification permission state, and screenshots of the Quran page matrix; confirm no crash, ANR, duplicate Adhan, or data loss during the test cycle
 
 No PR is merged and no production rollout is started until these gates are reviewed and explicitly approved.
+
+
+## Exact CI candidate for manual validation — 2026-12-21
+
+- PR: [#27](https://github.com/bdssmdkacem-dot/aqim/pull/27) (draft; not merged).
+- Commit: `f32221160afade4bf25a066c074315e484c7252e`.
+- Successful workflow: [50897078517](https://github.com/bdssmdkacem-dot/aqim/actions/runs/50897078517).
+- Artifact: `aqim-release` (AAB and universal APK), artifact ID `17480985628`; download from the workflow's Artifacts section.
+- Artifact archive SHA-256: `a985fd4b380411110368fe5c342ff754555014497a41d33c91459441b26037af`.
+- This is the exact build candidate for device testing, not a production approval. Verify its APK's SHA-256 after download and retain the evidence with the test report.

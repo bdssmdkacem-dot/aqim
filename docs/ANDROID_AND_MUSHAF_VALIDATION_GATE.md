@@ -89,3 +89,7 @@ PR #27 remains draft and unmerged until:
 - Flutter integration testing: https://docs.flutter.dev/testing/integration-tests
 - Quran.ws printed-page source: https://quran.ws/
 - Tanzil text source and terms: https://tanzil.net/docs/
+
+## Warsh dataset reproducibility note
+
+The live Quranpedia dump's `license.version` advanced to `2026-12-21` while the script still pinned `2026-12-19`, causing CI to stop before Flutter analysis. The official `manifest.json` now reports dump version `2026-12-21` and generation time `2026-12-21T22:02:00+00:00`. The build script has been updated to require that exact manifest version first, then require the downloaded mushaf file's own `license.version` to match it. It still validates all 114 surahs and complete 604-page coverage before producing the compact offline asset. This is a deliberate source-version pin, not an automatic accept-any-version rule. Any later manifest version change must be reviewed and pinned explicitly before a release build can proceed.

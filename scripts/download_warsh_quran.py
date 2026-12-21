@@ -14,6 +14,7 @@ import urllib.request
 from pathlib import Path
 
 SOURCE_URL = "https://api.quranpedia.net/dumps/mushafs-4.json.gz"
+MANIFEST_URL = "https://api.quranpedia.net/dumps/manifest.json"
 SOURCE_PAGE = "https://quranpedia.net/dumps"
 EXPECTED_VERSION = "2026-12-21"
 OUT = Path("assets/quran/warsh.json")

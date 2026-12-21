@@ -122,6 +122,21 @@ void main() {
     expect(state.todayStatus[Prayer.asr], PrayerStatus.done);
   });
 
+  test('direct qada completion consumes an existing historical balance', () async {
+    final state = AppState();
+    final preferences = await SharedPreferences.getInstance();
+    final tracker = QadaPrayerTracker(preferences);
+    await tracker.setRemaining(QadaPrayer.dhuhr, 12);
+
+    await state.markQada(Prayer.dhuhr);
+
+    final progress = tracker.load().prayers[QadaPrayer.dhuhr]!;
+    expect(progress.total, 12);
+    expect(progress.completed, 1);
+    expect(progress.remaining, 11);
+    expect(state.todayStatus[Prayer.dhuhr], PrayerStatus.done);
+  });
+
   test('marking an already completed prayer does not create qada debt', () async {
     final state = AppState();
     final preferences = await SharedPreferences.getInstance();

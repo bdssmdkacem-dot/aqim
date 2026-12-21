@@ -30,8 +30,18 @@ extension AppStateActions on AppState {
     if (todayStatus[prayer] == PrayerStatus.done) return;
     final preferences = await SharedPreferences.getInstance();
     final tracker = QadaPrayerTracker(preferences);
-    await tracker.recordMissed(_qadaPrayer(prayer));
-    await tracker.completeRecordedMissed(_qadaPrayer(prayer));
+    final qadaPrayer = _qadaPrayer(prayer);
+    final progress = tracker.load().prayers[qadaPrayer]!;
+    if (progress.remaining > 0) {
+      // Consume one existing lifetime balance entry. Do not inflate the
+      // historical total merely to mark a qada prayer as completed.
+      await tracker.markCompleted(qadaPrayer);
+    } else {
+      // Preserve a completion record even when the user has not entered a
+      // historical balance yet.
+      await tracker.recordMissed(qadaPrayer);
+      await tracker.completeRecordedMissed(qadaPrayer);
+    }
     todayStatus[prayer] = PrayerStatus.done;
     todayReasons.remove(prayer);
     await _persistActions();

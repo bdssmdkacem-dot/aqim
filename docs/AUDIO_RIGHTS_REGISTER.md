@@ -102,3 +102,27 @@ Before production publication, the app owner must verify each recording's origin
 ## Release rule
 
 Any recording without verifiable commercial redistribution rights must be replaced with a properly licensed alternative or excluded from the release. Preserve required offline Adhan alert functionality with a cleared default recording. This gate is separate from the Quran text/SVG and OpenStreetMap licensing records.
+
+## Native pre-prayer alarm recordings
+
+These eight recordings are stored separately in Android's `res/raw` directory and are loaded by `PrePrayerAlarmService`. They are not part of the 76 Flutter asset recordings listed above, but they are still bundled audio and require the same commercial redistribution evidence.
+
+| File | Source / rights holder | Commercial redistribution | Attribution |
+|---|---|---|---|
+| `android/app/src/main/res/raw/alarm_asr.mp3` | غير موثق | مطلوب قبل النشر | غير موثق |
+| `android/app/src/main/res/raw/alarm_dhuhr.mp3` | غير موثق | مطلوب قبل النشر | غير موثق |
+| `android/app/src/main/res/raw/alarm_fajr_1.mp3` | غير موثق | مطلوب قبل النشر | غير موثق |
+| `android/app/src/main/res/raw/alarm_fajr_2.mp3` | غير موثق | مطلوب قبل النشر | غير موثق |
+| `android/app/src/main/res/raw/alarm_fajr_3.mp3` | غير موثق | مطلوب قبل النشر | غير موثق |
+| `android/app/src/main/res/raw/alarm_isha.mp3` | غير موثق | مطلوب قبل النشر | غير موثق |
+| `android/app/src/main/res/raw/alarm_jomoaa.mp3` | غير موثق | مطلوب قبل النشر | غير موثق |
+| `android/app/src/main/res/raw/alarm_maghrib.mp3` | غير موثق | مطلوب قبل النشر | غير موثق |
+
+## Complete source-tree count
+
+The current PR #27 source tree contains **84 bundled MP3 files** requiring a rights review:
+- 9 selectable Adhan recordings under `assets/adhan/`.
+- 67 adhkar and related recordings under `assets/audio/`.
+- 8 native pre-prayer alarm recordings under `android/app/src/main/res/raw/`.
+
+The 8 native alarm recordings were previously absent from this register. Their addition closes the inventory gap only; it does not resolve the licensing status of any file. All 84 remain unresolved until evidence is recorded.

@@ -10,13 +10,42 @@ import 'reason_screen.dart';
 
 /// شاشة مباشرة من تذكير حالة الصلاة: يختار المستخدم أداءها في وقتها،
 /// أو قضاءها، أو تسجيل أنها لم تُؤدَّ بعد.
-class MissedPrayerResponseScreen extends StatelessWidget {
+class MissedPrayerResponseScreen extends StatefulWidget {
   final Prayer prayer;
 
   const MissedPrayerResponseScreen({super.key, required this.prayer});
 
   @override
+  State<MissedPrayerResponseScreen> createState() =>
+      _MissedPrayerResponseScreenState();
+}
+
+class _MissedPrayerResponseScreenState
+    extends State<MissedPrayerResponseScreen> {
+  bool _saving = false;
+
+  Future<void> _save(Future<void> Function() action) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await action();
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تعذّر حفظ حالة الصلاة. حاول مرة أخرى.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final prayer = widget.prayer;
     final state = context.read<AppState>();
 
     return Scaffold(
@@ -78,10 +107,7 @@ class MissedPrayerResponseScreen extends StatelessWidget {
               title: 'أديتها في وقتها',
               subtitle: 'صحّح سجل اليوم دون تغيير رصيد القضاء.',
               color: AppColors.sage,
-              onTap: () async {
-                await state.markDone(prayer);
-                if (context.mounted) Navigator.of(context).pop();
-              },
+              onTap: _saving ? null : () => _save(() => state.markDone(prayer)),
             ),
             const SizedBox(height: 10),
             _ChoiceButton(
@@ -89,10 +115,7 @@ class MissedPrayerResponseScreen extends StatelessWidget {
               title: 'قضيتها بعد وقتها',
               subtitle: 'سجّل قضاءها وخصمها من رصيدك إن كانت مضافة.',
               color: AppColors.gold,
-              onTap: () async {
-                await state.markQada(prayer);
-                if (context.mounted) Navigator.of(context).pop();
-              },
+              onTap: _saving ? null : () => _save(() => state.markQada(prayer)),
             ),
             const SizedBox(height: 10),
             _ChoiceButton(
@@ -100,13 +123,20 @@ class MissedPrayerResponseScreen extends StatelessWidget {
               title: 'لم أصلِّ بعد',
               subtitle: 'سجّل حالتها، وأضفها إلى برنامج القضاء.',
               color: AppColors.ember,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                      builder: (_) => ReasonScreen(prayer: prayer)),
-                );
-              },
+              onTap: _saving
+                  ? null
+                  : () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ReasonScreen(prayer: prayer),
+                        ),
+                      );
+                    },
             ),
+            if (_saving) ...[
+              const SizedBox(height: 16),
+              const Center(child: CircularProgressIndicator()),
+            ],
             const SizedBox(height: 22),
             Container(
               padding: const EdgeInsets.all(14),
@@ -134,7 +164,7 @@ class _ChoiceButton extends StatelessWidget {
   final String title;
   final String subtitle;
   final Color color;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _ChoiceButton({
     required this.icon,

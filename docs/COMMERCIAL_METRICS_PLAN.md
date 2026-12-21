@@ -1,6 +1,6 @@
 # Aqim commercial measurement plan
 
-This is a measurement framework, not a set of invented growth targets. Establish a fresh 28-day baseline after the first validated release, then set targets from observed traffic and retention.
+This is a measurement framework, not a set of invented growth targets. Establish a fresh 28-day baseline after the first validated release, then set targets from observed traffic and retention. **Current privacy boundary:** Aqim's core prayer, Quran, and qada flows do not currently send product-event analytics to a server. Do not claim that opt-in, feature-use, or retention events are measurable from Play Console alone. Keep these as research questions until a privacy-reviewed, consent-aware measurement design is approved; never add a tracking SDK silently.
 
 ## Acquisition — Google Play Console
 Track weekly and by country/language:
@@ -15,12 +15,9 @@ Decision rule: improve listing relevance and clarity before increasing ad densit
 
 ## Activation and retention
 Track:
-- First successful prayer-time calculation and saved location
-- First prayer reminder/Adhan schedule successfully installed
-- First Quran page opened and first recitation played
-- First adhkar session
-- Missed-prayer check-in opt-in rate, share of missed statuses explicitly added to qada, qada tracker setup rate, daily-plan/reminder opt-in rate, and completion activity
-- D1, D7, and D30 retention cohorts
+- Product activation events listed here are **not currently collected centrally**; measure them only through a privacy-reviewed, opt-in instrumented study or a user-controlled local diagnostic export.
+- Do not infer missed-prayer check-in opt-in, qada balance setup, daily-plan use, or completion rates from aggregate Play Console or AdMob reports.
+- D1, D7, and D30 retention cohorts where Play Console has sufficient aggregated data; disclose small-sample uncertainty.
 
 Decision rule: improve the first-session path and core prayer/Quran reliability when acquisition rises but early retention does not.
 

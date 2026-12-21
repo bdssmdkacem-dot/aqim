@@ -69,6 +69,7 @@ extension AppStateActions on AppState {
       if (addToQada) {
         final preferences = await SharedPreferences.getInstance();
         await QadaPrayerTracker(preferences).recordMissed(_qadaPrayer(prayer));
+        notifyAppStateChanged();
       }
       return;
     }

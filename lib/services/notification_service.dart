@@ -718,12 +718,11 @@ class NotificationService {
     await init();
     await _plugin.cancel(id: _qadaDailyReminderId);
     await refreshPermissionStatus();
-    if (!notificationsPermissionGranted ||
-        hour < 0 ||
-        hour > 23 ||
-        minute < 0 ||
-        minute > 59) {
-      return;
+    if (!notificationsPermissionGranted) {
+      throw StateError('NOTIFICATIONS_PERMISSION_REQUIRED');
+    }
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+      throw ArgumentError('Qada reminder time must be a valid local time.');
     }
 
     final now = tz.TZDateTime.now(tz.local);

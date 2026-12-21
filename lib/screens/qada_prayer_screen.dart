@@ -440,7 +440,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
               const Text(
                 'تعذّر تحديث تذكير القضاء على الهاتف. قد لا يعمل التذكير كما هو مضبوط؛ تحقق من أذونات الإشعارات ثم أعد المحاولة.',
                 style: TextStyle(
-                  color: AppColors.warning,
+                  color: AppColors.ember,
                   fontSize: 11,
                   height: 1.5,
                 ),

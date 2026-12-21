@@ -19,6 +19,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   QadaSnapshot _snapshot = QadaSnapshot.empty();
   bool _loading = true;
   bool _saving = false;
+  bool _dailyReminderSyncFailed = false;
 
   @override
   void initState() { super.initState(); _load(); }
@@ -152,8 +153,15 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
       } else if (currentPlan.reminderEnabled || forceCancel) {
         await notifications.cancelQadaDailyReminder();
       }
+      if (mounted && _dailyReminderSyncFailed) {
+        setState(() => _dailyReminderSyncFailed = false);
+      }
     } catch (_) {
       // A reminder is optional and must never block balance edits or qada logging.
+      // But never silently claim it is scheduled when Android rejected the request.
+      if (mounted && !_dailyReminderSyncFailed) {
+        setState(() => _dailyReminderSyncFailed = true);
+      }
     }
   }
 
@@ -427,6 +435,17 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
                   ),
                 ],
               ),
+            if (_dailyReminderSyncFailed) ...[
+              const SizedBox(height: 6),
+              const Text(
+                'تعذّر تحديث تذكير القضاء على الهاتف. قد لا يعمل التذكير كما هو مضبوط؛ تحقق من أذونات الإشعارات ثم أعد المحاولة.',
+                style: TextStyle(
+                  color: AppColors.warning,
+                  fontSize: 11,
+                  height: 1.5,
+                ),
+              ),
+            ],
             const Text(
               'تذكير هادئ مرة يومياً قرب الوقت الذي تختاره؛ قد يتأخر قليلاً حسب وضع توفير الطاقة. دون صوت أو اهتزاز، ويتوقف عند إتمام الرصيد أو إيقاف الخطة.',
               style: TextStyle(color: AppColors.textMuted, fontSize: 10, height: 1.5),

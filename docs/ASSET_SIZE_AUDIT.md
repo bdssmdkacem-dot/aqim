@@ -84,3 +84,34 @@ The next safe size-reduction candidate is an optional audio-pack architecture:
 6. Audit licenses and attribution for every audio file before redistribution.
 
 This architecture is a future implementation gate, not an implemented feature. No audio assets were removed in this audit. Do not change Adhan scheduling or playback behavior as part of a size-only cleanup.
+
+## Latest stacked build — PR #27, 2026-12-21
+
+Source commit: `bb4721dcaad5c4b3eb6c6e803524e528573059bc`.
+Workflow: [50892461800](https://github.com/bdssmdkacem-dot/aqim/actions/runs/50892461800).
+The exact PR-head workflow passed formatting, analyzer, all 59 Flutter tests, upload-keystore SHA-1 verification, AAB certificate verification, AAB build, APK build, and artifact upload.
+
+- Release AAB: **119.3 MB** (CI-reported).
+- Universal release APK: **141.3 MB** (CI-reported).
+- Artifact ZIP containing both: **216,444,847 bytes**.
+
+Compared with the previous PR #26 stacked build (118,934,165-byte AAB and 140,349,535-byte universal APK), this build is approximately 0.37 MB larger in AAB and 0.95 MB larger in universal APK. This is a small build-to-build increase, not evidence that the Quran or qada features caused a major size regression. The APK is universal and includes multiple ABIs; neither number is the Play-delivered download size.
+
+A repository-tree inventory at this exact commit reports approximately:
+- `assets/adhan/`: **27.99 MiB** across nine selectable Adhan recordings.
+- `assets/audio/`: **29.23 MiB** across 67 other audio recordings.
+- `android/app/src/main/res/raw/`: **3.46 MiB** across eight pre-prayer alert sounds.
+- `assets/images/`: **0.22 MiB**.
+
+The two Flutter audio directories alone account for about 57.22 MiB of source assets. These are already compressed MP3 streams, so ZIP compression offers little benefit. Do not delete or transcode any recording based only on size. The eight Android raw sounds are the pre-prayer alarm path and must not be confused with the selectable Adhan recordings under `assets/adhan/`.
+
+## Next optimization gate
+
+The next engineering step is a usage-and-rights-backed optional audio-pack design, not blind asset deletion:
+- Keep the default prayer-time Adhan and the pre-prayer alarm sounds available offline.
+- Preserve the user's currently selected Adhan offline.
+- Make additional Adhan and adhkar recordings opt-in downloads only after each file's commercial redistribution rights and hosting permissions are verified.
+- Verify downloads with SHA-256 and atomic writes, and fall back to the bundled default on any failure.
+- Measure actual Play per-device download size using Play Console or bundletool device specifications before claiming a user-facing size reduction.
+
+No audio was removed or changed as part of this audit.

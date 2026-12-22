@@ -7,6 +7,7 @@ import '../ads/ad_consent_manager.dart';
 import '../models/prayer.dart';
 import '../services/audio_service.dart';
 import '../services/battery_service.dart';
+import '../services/notification_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 
@@ -65,6 +66,8 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
   };
 
   bool _batteryReady = false;
+  bool _exactAlarmAccess = false;
+  bool _requestingExactAlarmAccess = false;
   bool _checkingBattery = true;
   bool _prePrayerEnabled = true;
   bool _missedCheckInEnabled = true;
@@ -83,6 +86,7 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
     WidgetsBinding.instance.addObserver(this);
     _loadPreferences();
     _checkBattery();
+    _refreshExactAlarmAccess();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<AppState>().refreshNotificationStatus();
     });
@@ -99,7 +103,46 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkBattery();
+      _refreshExactAlarmAccess();
       if (mounted) context.read<AppState>().refreshNotificationStatus();
+    }
+  }
+
+  Future<void> _refreshExactAlarmAccess() async {
+    try {
+      final granted =
+          await NotificationService.instance.refreshExactAlarmPermission();
+      if (mounted) setState(() => _exactAlarmAccess = granted);
+    } catch (_) {
+      if (mounted) setState(() => _exactAlarmAccess = false);
+    }
+  }
+
+  Future<void> _requestExactAlarmAccess() async {
+    if (_requestingExactAlarmAccess) return;
+    setState(() => _requestingExactAlarmAccess = true);
+    try {
+      await NotificationService.instance.requestExactAlarmPermission();
+      await _refreshExactAlarmAccess();
+      if (_exactAlarmAccess && mounted) {
+        await context.read<AppState>().loadPrayerTimes();
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'لم يتم تفعيل الإذن. ستبقى التنبيهات متاحة، وقد يسمح Android بتأخيرها.',
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذّر فتح إعدادات المنبهات الدقيقة.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _requestingExactAlarmAccess = false);
     }
   }
 
@@ -218,6 +261,35 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
                 padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
                 children: [
               _StatusCard(state: state),
+              if (!_exactAlarmAccess) ...[
+                const SizedBox(height: 10),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.alarm_on_rounded,
+                      color: AppColors.gold,
+                    ),
+                    title: const Text(
+                      'دقة تنبيهات الصلاة',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: const Text(
+                      'يمكنك السماح بالمنبهات الدقيقة لتحسين الالتزام بالوقت. من دونها سيستخدم Android جدولة قد تتأخر أحيانًا.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    trailing: _requestingExactAlarmAccess
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.chevron_left_rounded),
+                    onTap: _requestingExactAlarmAccess
+                        ? null
+                        : _requestExactAlarmAccess,
+                  ),
+                ),
+              ],
               const SizedBox(height: 22),
               const _SectionTitle(
                   icon: Icons.notifications_active_rounded,

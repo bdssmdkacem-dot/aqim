@@ -334,6 +334,10 @@ class NotificationService {
       final isJumuah =
           prayer == Prayer.dhuhr && prayerTime.weekday == DateTime.friday;
       final base = offset + prayer.index * 10;
+      // Clear tomorrow's previous pre-prayer alarm in both scheduling paths
+      // before applying the current opt-in and alert-mode preferences.
+      await _nativeAdhanChannel.invokeMethod('cancel', <String, dynamic>{'id': base});
+      await _plugin.cancel(id: base);
       if (prePrayerEnabled && selectedPrePrayers.contains(prayer.name)) {
         final alarmTime = prayerTime.subtract(Duration(minutes: beforeMinutes));
         if (alarmTime.isAfter(now)) {

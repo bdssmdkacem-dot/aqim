@@ -80,6 +80,32 @@ void main() {
     expect(settingsSource, contains('loadPrayerTimes()'));
   });
 
+  test('full-screen alarm access is checked and requested from Settings only', () {
+    final activity = File(
+      'android/app/src/main/kotlin/com/aqim/app/MainActivity.kt',
+    ).readAsStringSync();
+    final notificationSource =
+        File('lib/services/notification_service.dart').readAsStringSync();
+    final settingsSource =
+        File('lib/screens/settings_screen.dart').readAsStringSync();
+
+    expect(activity, contains('canUseFullScreenIntent'));
+    expect(
+      activity,
+      contains('Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT'),
+    );
+    expect(
+      notificationSource,
+      contains("'canUseFullScreenIntent'"),
+    );
+    expect(
+      notificationSource,
+      contains("'requestFullScreenIntentPermission'"),
+    );
+    expect(settingsSource, contains('_refreshFullScreenIntentAccess()'));
+    expect(settingsSource, contains('_requestFullScreenIntentAccess()'));
+  });
+
   test('native pre-prayer alarms persist and restore after reboot', () {
     final scheduler = File(
       'android/app/src/main/kotlin/com/aqim/app/PrePrayerAlarmScheduler.kt',

@@ -5,7 +5,7 @@
 ## حالة المشروع
 
 - Android application ID: `com.aqim.app`
-- الإصدار في `pubspec.yaml`: `1.0.24+29`
+- الإصدار في `pubspec.yaml`: `1.0.25+30`
 - Flutter / Dart، مع Android Kotlin للإنذارات الصوتية الأصلية.
 - البيانات الأساسية محلية في مساحة التطبيق وSharedPreferences؛ لا يوجد حساب مستخدم أو خادم Aqim مركزي.
 - فرع الجودة الحالي: `feat/aqim-commercial-quran-stack`، وPR #27 يبقى Draft إلى أن تكتمل بوابات التحقق.

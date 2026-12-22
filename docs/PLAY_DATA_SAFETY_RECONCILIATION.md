@@ -41,7 +41,7 @@ For each permission, document the user-facing feature and test the actual runtim
 
 
 
-## 4A. Resolved Google Mobile Ads / UMP package inventory
+## 4. Google Mobile Ads / UMP package inventory
 
 The committed lockfile currently resolves the Flutter plugin to `google_mobile_ads 5.3.1`. The official Google Flutter plugin changelog records that the 5.3.0 line uses Android Google Mobile Ads SDK 23.6.0 and Android UMP SDK 3.1.0; 5.3.1 is a patch release after that dependency update. Confirm the exact transitive versions again from the final AAB before completing the declaration.
 
@@ -55,11 +55,11 @@ Official references:
 
 The current Google Mobile Ads disclosure describes automatic collection/sharing by the latest legacy SDK of IP address, user product interactions, diagnostic information, and device/account identifiers. Map these to the applicable Play Console data types and purposes for the exact SDK version and enabled features; do not copy the checklist blindly. The privacy policy must describe the same observable practices.
 
-## 4B. Quran page CDN disclosure
+## 5. Quran page CDN disclosure
 
 The runtime Mushaf reader requests SVG page artwork and ayah-region JSON from the versioned Quran.ws CDN on demand. These requests disclose ordinary connection metadata to that service (including the request IP address); downloaded page assets are cached in app-private storage. The bundled Quran text remains the offline fallback. Include this service in the final third-party inventory and privacy notice; verify the final runtime URL from the release APK/AAB.
 
-## 4. SDK and advertising verification required
+## 6. SDK and advertising verification required
 
 The Flutter dependency list includes `google_mobile_ads`; the manifest includes `com.google.android.gms.permission.AD_ID`. Do not infer the complete SDK data collection list from the manifest alone.
 
@@ -70,7 +70,7 @@ Before completing Play Console Data safety:
 4. Compare the answers in Play Console with the exact SDK versions and current app behavior.
 5. Recheck after any SDK upgrade or manifest change.
 
-## 5. Evidence to retain
+## 7. Evidence to retain
 
 - Release commit SHA and AAB SHA-256.
 - Manifest and dependency inventory from that exact build.
@@ -79,6 +79,6 @@ Before completing Play Console Data safety:
 - Android Auto Backup/restore test result.
 - Final privacy-policy URL and Play Console Data safety review date.
 
-## 6. Release decision
+## 8. Release decision
 
 Do not mark this worksheet complete based only on source inspection. A release owner must reconcile it with the exact signed AAB, actual network behavior, Google SDK disclosures, and the submitted Play Console form.

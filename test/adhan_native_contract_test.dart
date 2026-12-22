@@ -131,7 +131,7 @@ void main() {
     expect(start, greaterThanOrEqualTo(0));
     expect(end, greaterThan(start));
     final method = source.substring(start, end);
-    final compact = method.replaceAll(RegExp(r'\\s+'), '');
+    final compact = method.replaceAll(RegExp(r'\s+'), '');
 
     final nativePreCancel = compact.indexOf("invokeMethod('cancel',");
     final pluginPreCancel = compact.indexOf('_plugin.cancel(id:base)');

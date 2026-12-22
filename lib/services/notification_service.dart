@@ -224,12 +224,11 @@ class NotificationService {
     await init();
     if (!await areNotificationsEnabled())
       throw StateError('NOTIFICATIONS_PERMISSION_REQUIRED');
+    // Exact alarms are a user-granted special access on modern Android.
+    // Never open system settings from a routine schedule refresh. The user
+    // can opt in from Settings; otherwise use inexactAllowWhileIdle safely.
     await refreshExactAlarmPermission();
     await refreshNotificationPolicyAccess();
-    if (!exactAlarmPermissionGranted) {
-      await requestExactAlarmPermission();
-      await refreshExactAlarmPermission();
-    }
 
     // The dedicated native alarm is the only scheduler for real Adhan audio.
     // Clear it before every rebuild so changed settings cannot leave stale alarms.

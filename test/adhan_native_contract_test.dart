@@ -104,6 +104,25 @@ void main() {
     expect(refresh, isNot(contains('cancelAllStoredAlarms(context)')));
   });
 
+  test('tomorrow pre-prayer alarms are cleared before applying preferences', () {
+    final source = File('lib/services/notification_service.dart')
+        .readAsStringSync();
+    final start = source.indexOf('  Future<void> _scheduleTomorrowSafety(');
+    final end = source.indexOf('    final riwaya =', start);
+
+    expect(start, greaterThanOrEqualTo(0));
+    expect(end, greaterThan(start));
+    final method = source.substring(start, end);
+    final nativeCancel = method.indexOf("invokeMethod('cancel'");
+    final pluginCancel = method.indexOf('_plugin.cancel(id: base)');
+    final schedulingGuard = method.indexOf('if (prePrayerEnabled');
+
+    expect(nativeCancel, greaterThanOrEqualTo(0));
+    expect(pluginCancel, greaterThanOrEqualTo(0));
+    expect(nativeCancel, lessThan(schedulingGuard));
+    expect(pluginCancel, lessThan(schedulingGuard));
+  });
+
   test('native tomorrow Adhan IDs replace Flutter offline safety IDs', () {
     final native = File(
       'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',

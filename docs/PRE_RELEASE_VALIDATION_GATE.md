@@ -2,6 +2,8 @@
 
 This checklist applies to the final signed release candidate. Automated success alone does not authorize publication.
 
+**Current candidate version:** `1.0.25+30` (versionCode `30`). Confirm in Play Console that no prior artifact on any testing or production track has consumed versionCode 30 before uploading the final AAB. This is a release-candidate version only; it does not mean the app is ready to publish.
+
 ## Automated checks
 - [x] Dart formatting verification
 - [x] Flutter analyze

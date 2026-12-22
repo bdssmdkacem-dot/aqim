@@ -122,7 +122,7 @@ void main() {
     expect(refresh, isNot(contains('cancelAllStoredAlarms(context)')));
   });
 
-  test('tomorrow pre-prayer alarms are cleared before applying preferences', () {
+  test('tomorrow prayer and Quran reminders clear stale IDs before rescheduling', () {
     final source = File('lib/services/notification_service.dart')
         .readAsStringSync();
     final start = source.indexOf('  Future<void> _scheduleTomorrowSafety(');
@@ -131,44 +131,33 @@ void main() {
     expect(start, greaterThanOrEqualTo(0));
     expect(end, greaterThan(start));
     final method = source.substring(start, end);
-    final nativeCancel = method.indexOf("invokeMethod('cancel'");
-    final pluginCancel = method.indexOf('_plugin.cancel(id: base)');
-    final checkInCancel = method.indexOf('_plugin.cancel(id: base + 1)');
-    final nativeAdhanCancel = method.indexOf("invokeMethod(\n        'cancelAdhan'");
-    final pluginAdhanCancel = method.indexOf('_plugin.cancel(id: base + 2)');
-    final schedulingGuard = method.indexOf('if (prePrayerEnabled');
-    final adhanGuard = method.indexOf('if (adhanEnabled');
-    final checkInGuard = method.indexOf('if (!missedCheckInEnabled');
+    final compact = method.replaceAll(RegExp(r'\\s+'), '');
 
-    for (final cancellation in [
-      nativeCancel,
-      pluginCancel,
-      checkInCancel,
-      nativeAdhanCancel,
-      pluginAdhanCancel,
-    ]) {
-      expect(cancellation, greaterThanOrEqualTo(0));
-    }
-    expect(nativeCancel, lessThan(schedulingGuard));
-    expect(pluginCancel, lessThan(schedulingGuard));
-    expect(checkInCancel, lessThan(checkInGuard));
-    expect(nativeAdhanCancel, lessThan(adhanGuard));
-    expect(pluginAdhanCancel, lessThan(adhanGuard));
+    final nativePreCancel = compact.indexOf("invokeMethod('cancel',");
+    final pluginPreCancel = compact.indexOf('_plugin.cancel(id:base)');
+    final checkInCancel = compact.indexOf('_plugin.cancel(id:base+1)');
+    final nativeAdhanCancel = compact.indexOf("invokeMethod('cancelAdhan',");
+    final pluginAdhanCancel = compact.indexOf('_plugin.cancel(id:base+2)');
 
-    final quranCancel = RegExp(
-      r'_plugin\.cancel\(\s*id:\s*entry\.key\s*\)',
-    ).firstMatch(method);
-    final quranScheduleGuard = method.indexOf('if (scheduled == null');
-    final witrCancel = RegExp(
-      r'_plugin\.cancel\(\s*id:\s*offset\s*\+\s*_witrId\s*\)',
-    ).firstMatch(method);
-    final witrGuard = method.indexOf('if (witr != null');
-    expect(quranCancel, isNotNull);
-    expect(quranScheduleGuard, greaterThanOrEqualTo(0));
-    expect(quranCancel!.start, lessThan(quranScheduleGuard));
-    expect(witrCancel, isNotNull);
-    expect(witrGuard, greaterThanOrEqualTo(0));
-    expect(witrCancel!.start, lessThan(witrGuard));
+    expect(nativePreCancel, greaterThanOrEqualTo(0));
+    expect(pluginPreCancel, greaterThanOrEqualTo(0));
+    expect(checkInCancel, greaterThanOrEqualTo(0));
+    expect(nativeAdhanCancel, greaterThanOrEqualTo(0));
+    expect(pluginAdhanCancel, greaterThanOrEqualTo(0));
+    expect(nativePreCancel, lessThan(compact.indexOf('if(prePrayerEnabled')));
+    expect(pluginPreCancel, lessThan(compact.indexOf('if(prePrayerEnabled')));
+    expect(checkInCancel, lessThan(compact.indexOf('if(!missedCheckInEnabled')));
+    expect(nativeAdhanCancel, lessThan(compact.indexOf('if(adhanEnabled')));
+    expect(pluginAdhanCancel, lessThan(compact.indexOf('if(adhanEnabled')));
+
+    final quranCancel = compact.indexOf('_plugin.cancel(id:entry.key)');
+    final quranGuard = compact.indexOf('if(scheduled==null');
+    final witrCancel = compact.indexOf('_plugin.cancel(id:offset+_witrId)');
+    final witrGuard = compact.indexOf('if(witr!=null');
+    expect(quranCancel, greaterThanOrEqualTo(0));
+    expect(quranGuard, greaterThan(quranCancel));
+    expect(witrCancel, greaterThanOrEqualTo(0));
+    expect(witrGuard, greaterThan(witrCancel));
   });
 
   test('native tomorrow Adhan IDs replace Flutter offline safety IDs', () {

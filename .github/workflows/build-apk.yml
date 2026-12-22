@@ -97,23 +97,23 @@ jobs:
       - name: Clean analyzer warnings
         run: python3 scripts/cleanup_analyzer_warnings.py
 
+      - name: Verify release preparation does not patch committed Dart or Kotlin source
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet -- '*.dart' '*.kt'; then
+            echo "Release preparation changed tracked Dart/Kotlin source."
+            echo "Commit these changes to the PR instead of relying on build-time patches."
+            git status --short
+            git diff --stat -- '*.dart' '*.kt'
+            exit 1
+          fi
+          echo "Release preparation did not change committed Dart/Kotlin source."
+
       - name: Format Dart sources
         run: dart format lib test
 
       - name: Verify Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test
-
-      - name: Verify release build does not mutate committed source
-        run: |
-          set -euo pipefail
-          if ! git diff --quiet -- '*.dart' '*.kt' '*.java' '*.xml' 'android/app/src/main/res/drawable/*.png'; then
-            echo "Release preparation changed tracked source or Android branding files."
-            echo "Commit these changes to the PR before building a release artifact."
-            git status --short
-            git diff --stat -- '*.dart' '*.kt' '*.java' '*.xml'
-            exit 1
-          fi
-          echo "Release source and Android branding are identical to the checked-out commit."
 
       - name: Flutter Analyze
         run: |

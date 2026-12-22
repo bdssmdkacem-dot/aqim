@@ -13,6 +13,6 @@ void main() {
     expect(find.text('Quranpedia — نص رواية ورش'), findsOneWidget);
     expect(find.text('Quran.ws — صفحات المصحف ومواضع الآيات'), findsOneWidget);
     expect(find.text('مجمع الملك فهد لطباعة المصحف الشريف'), findsOneWidget);
-    expect(find.textContaining('2026-12-21'), findsOneWidget);
+    expect(find.textContaining('2026-12-22'), findsOneWidget);
   });
 }

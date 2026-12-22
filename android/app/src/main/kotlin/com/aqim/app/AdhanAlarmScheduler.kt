@@ -16,10 +16,7 @@ import java.util.TimeZone
 import kotlin.math.PI
 import kotlin.math.acos
 import kotlin.math.atan
-import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.math.sin
-import kotlin.math.tan
 import kotlin.math.roundToInt
 
 /** Native Adhan scheduler. Keeps prayer-time alarms independent of Flutter process state. */

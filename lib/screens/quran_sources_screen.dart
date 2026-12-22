@@ -55,7 +55,7 @@ class QuranSourcesScreen extends StatelessWidget {
             _SourceCard(
               title: 'Quranpedia — نص رواية ورش',
               detail: 'بيانات مصحف ورش، الإصدار المعتمد في هذا البناء '
-                  '2026-12-21.',
+                  '2026-12-22.',
               url: 'https://quranpedia.net/dumps',
               onOpen: () => _open(context, 'https://quranpedia.net/dumps'),
             ),

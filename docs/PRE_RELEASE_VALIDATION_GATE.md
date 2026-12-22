@@ -41,6 +41,8 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Reconcile the privacy policy and Play Data safety form with actual location, ads, UMP, and network behavior
 
 ## Monetization and acquisition
+
+- [ ] Upgrade `google_mobile_ads` from the committed 5.3.1 plugin line (deprecated by Google on 2026-02-17; currently listed sunset window Q2 2027) to a supported release; preserve the existing AdMob application ID, ad-unit IDs, placements, and frequency, then re-verify the exact transitive SDK versions in the final AAB.
 - [ ] Test UMP accept, decline, revoke, and privacy-options flows in EEA/UK/Switzerland test geography
 - [ ] Confirm existing AdMob IDs and placements are unchanged and no intrusive ads appear in prayer/Quran flows
 - [ ] Review Arabic and English store listing text, localized screenshots, and release notes against the shipped build
@@ -55,11 +57,13 @@ This checklist applies to the final signed release candidate. Automated success 
 No PR is merged and no production rollout is started until these gates are reviewed and explicitly approved.
 
 
-## Exact CI candidate for manual validation — 2026-12-21
+## Historical CI artifact — not the current release candidate
+
+The successful artifact from commit `f32221160afade4bf25a066c074315e484c7252e` and workflow [50897078517](https://github.com/bdssmdkacem-dot/aqim/actions/runs/50897078517) is retained for traceability only. Later app/test and policy commits changed the branch head, so this APK must not be used as final-release evidence.
+
+## Current candidate tracking — 2026-12-22
 
 - PR: [#27](https://github.com/bdssmdkacem-dot/aqim/pull/27) (draft; not merged).
-- Commit: `f32221160afade4bf25a066c074315e484c7252e`.
-- Successful workflow: [50897078517](https://github.com/bdssmdkacem-dot/aqim/actions/runs/50897078517).
-- Artifact: `aqim-release` (AAB and universal APK), artifact ID `17480985628`; download from the workflow's Artifacts section.
-- Artifact archive SHA-256: `a985fd4b380411110368fe5c342ff754555014497a41d33c91459441b26037af`.
-- This is the exact build candidate for device testing, not a production approval. Verify its APK's SHA-256 after download and retain the evidence with the test report.
+- Exact head at this document revision: `791a637e4e3ca1f7be5e205af251e97b64afdc8f`.
+- Workflow: [51156411439](https://github.com/bdssmdkacem-dot/aqim/actions/runs/51156411439) (queued when recorded).
+- Do not begin final device acceptance using an artifact from an earlier commit. Download and record the APK/AAB only after this exact-head workflow succeeds; if the branch moves, use the new head's successful run.

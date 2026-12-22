@@ -39,6 +39,26 @@ For each permission, document the user-facing feature and test the actual runtim
 - Exact-alarm and full-screen-intent access must be requested only for the existing alarm behavior that needs them; optional qada habit reminders use inexact scheduling.
 - The battery optimization prompt must remain optional and explain why it is shown.
 
+
+
+## 4A. Resolved Google Mobile Ads / UMP package inventory
+
+The committed lockfile currently resolves the Flutter plugin to `google_mobile_ads 5.3.1`. The official Google Flutter plugin changelog records that the 5.3.0 line uses Android Google Mobile Ads SDK 23.6.0 and Android UMP SDK 3.1.0; 5.3.1 is a patch release after that dependency update. Confirm the exact transitive versions again from the final AAB before completing the declaration.
+
+Google's current Flutter SDK lifecycle table marks plugin versions 5.0.0–5.3.1 as **deprecated** (deprecation date: 2026-02-17; current listed sunset window: Q2 2027). They may still serve ads while deprecated, but technical support is no longer available. This is a release-maintenance blocker: upgrade to a currently supported plugin line, then re-run the full release build, signature verification, UMP tests, and ad-placement regression checks. Preserve the existing AdMob application ID, ad-unit IDs, placements, and frequency; do not treat this as authorization to add or move ads.
+
+Official references:
+- Google Flutter plugin lifecycle: https://developers.google.com/ad-manager/mobile-ads-sdk/flutter/deprecation
+- Google Mobile Ads plugin changelog: https://github.com/googleads/googleads-mobile-flutter/blob/main/packages/google_mobile_ads/CHANGELOG.md
+- Google Play data disclosure for Mobile Ads SDK: https://developers.google.com/admob/android/privacy/play-data-disclosure
+- UMP Flutter setup and test geography: https://developers.google.com/admob/flutter/privacy
+
+The current Google Mobile Ads disclosure describes automatic collection/sharing by the latest legacy SDK of IP address, user product interactions, diagnostic information, and device/account identifiers. Map these to the applicable Play Console data types and purposes for the exact SDK version and enabled features; do not copy the checklist blindly. The privacy policy must describe the same observable practices.
+
+## 4B. Quran page CDN disclosure
+
+The runtime Mushaf reader requests SVG page artwork and ayah-region JSON from the versioned Quran.ws CDN on demand. These requests disclose ordinary connection metadata to that service (including the request IP address); downloaded page assets are cached in app-private storage. The bundled Quran text remains the offline fallback. Include this service in the final third-party inventory and privacy notice; verify the final runtime URL from the release APK/AAB.
+
 ## 4. SDK and advertising verification required
 
 The Flutter dependency list includes `google_mobile_ads`; the manifest includes `com.google.android.gms.permission.AD_ID`. Do not infer the complete SDK data collection list from the manifest alone.

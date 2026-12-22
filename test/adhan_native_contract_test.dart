@@ -59,6 +59,27 @@ void main() {
     expect(method, isNot(contains('cancelAllStoredAlarms(context)')));
   });
 
+  test('exact alarm access is requested only from an explicit settings action', () {
+    final notificationSource =
+        File('lib/services/notification_service.dart').readAsStringSync();
+    final scheduleStart =
+        notificationSource.indexOf('  Future<void> scheduleAllForToday(');
+    final scheduleEnd =
+        notificationSource.indexOf('  Future<void> _scheduleTomorrowSafety(', scheduleStart);
+    expect(scheduleStart, greaterThanOrEqualTo(0));
+    expect(scheduleEnd, greaterThan(scheduleStart));
+    final scheduleMethod =
+        notificationSource.substring(scheduleStart, scheduleEnd);
+    expect(scheduleMethod, contains('await refreshExactAlarmPermission();'));
+    expect(scheduleMethod, isNot(contains('requestExactAlarmPermission()')));
+
+    final settingsSource =
+        File('lib/screens/settings_screen.dart').readAsStringSync();
+    expect(settingsSource, contains('_requestExactAlarmAccess()'));
+    expect(settingsSource, contains('requestExactAlarmPermission()'));
+    expect(settingsSource, contains('loadPrayerTimes()'));
+  });
+
   test('native scheduler falls back to offline Morocco timings', () {
     final source = File(
       'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',

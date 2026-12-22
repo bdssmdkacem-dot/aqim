@@ -7,10 +7,17 @@ on:
       - master
       - feat/quran-text-warsh
       - feat/quran-visual-identity
+      - feat/mushaf-svg-offline-pages
+      - feat/commercial-quality-hardening
+      - feat/commercial-quality-hardening-rebased
+      - feat/mushaf-svg-offline-pages-release
   pull_request:
     branches:
       - main
       - feat/quran-text-warsh
+      - feat/commercial-quality-hardening
+      - feat/qada-prayer-tracker
+      - feat/commercial-quality-hardening-rebased
   workflow_dispatch:
 
 permissions:
@@ -50,6 +57,9 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -86,6 +96,18 @@ jobs:
 
       - name: Clean analyzer warnings
         run: python3 scripts/cleanup_analyzer_warnings.py
+
+      - name: Verify release preparation does not patch committed Dart or Kotlin source
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet -- '*.dart' '*.kt'; then
+            echo "Release preparation changed tracked Dart/Kotlin source."
+            echo "Commit these changes to the PR instead of relying on build-time patches."
+            git status --short
+            git diff --stat -- '*.dart' '*.kt'
+            exit 1
+          fi
+          echo "Release preparation did not change committed Dart/Kotlin source."
 
       - name: Format Dart sources
         run: dart format lib test

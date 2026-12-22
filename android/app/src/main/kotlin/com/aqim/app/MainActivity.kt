@@ -2,6 +2,7 @@ package com.aqim.app
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -42,6 +43,31 @@ class MainActivity : FlutterActivity() {
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, prePrayerAlarmChannel).setMethodCallHandler { call, result ->
             when (call.method) {
+                "canUseFullScreenIntent" -> {
+                    val allowed = if (Build.VERSION.SDK_INT >= 34) {
+                        getSystemService(NotificationManager::class.java)
+                            ?.canUseFullScreenIntent() ?: false
+                    } else {
+                        true
+                    }
+                    result.success(allowed)
+                }
+                "requestFullScreenIntentPermission" -> {
+                    if (Build.VERSION.SDK_INT < 34) {
+                        result.success(true)
+                    } else {
+                        try {
+                            startActivity(
+                                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
+                                    data = Uri.parse("package:$packageName")
+                                }
+                            )
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+                }
                 "schedule" -> {
                     val id = call.argument<Int>("id") ?: return@setMethodCallHandler result.error("ARG", "Missing id", null)
                     val timeMillis = call.argument<Long>("timeMillis") ?: return@setMethodCallHandler result.error("ARG", "Missing timeMillis", null)
@@ -87,35 +113,14 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun schedulePrePrayerAlarm(id: Int, timeMillis: Long, soundName: String, title: String, body: String) {
-        schedulePrePrayerAlarm(id, timeMillis, soundName, title, body, PrePrayerAlarmReceiver.DEFAULT_NOTIFICATION_ID)
-    }
-
-    private fun schedulePrePrayerAlarm(id: Int, timeMillis: Long, soundName: String, title: String, body: String, notificationId: Int) {
-        val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
-        val intent = Intent(this, PrePrayerAlarmReceiver::class.java).apply {
-            putExtra(PrePrayerAlarmReceiver.EXTRA_SOUND, soundName)
-            putExtra(PrePrayerAlarmReceiver.EXTRA_TITLE, title)
-            putExtra(PrePrayerAlarmReceiver.EXTRA_BODY, body)
-            putExtra(PrePrayerAlarmReceiver.EXTRA_NOTIFICATION_ID, notificationId)
-        }
-        val pendingIntent = PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-                (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms())
-            ) {
-                // Match the Adhan path: AlarmClock is the strongest exact alarm
-                // delivery path and remains visible to the system alarm scheduler.
-                val alarmClock = AlarmManager.AlarmClockInfo(timeMillis, pendingIntent)
-                alarmManager.setAlarmClock(alarmClock, pendingIntent)
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeMillis, pendingIntent)
-            } else {
-                alarmManager.set(AlarmManager.RTC_WAKEUP, timeMillis, pendingIntent)
-            }
-        } else {
-            alarmManager.setExact(AlarmManager.RTC_WAKEUP, timeMillis, pendingIntent)
-        }
+    private fun schedulePrePrayerAlarm(
+        id: Int,
+        timeMillis: Long,
+        soundName: String,
+        title: String,
+        body: String
+    ) {
+        PrePrayerAlarmScheduler.schedule(this, id, timeMillis, soundName, title, body)
     }
 
     private fun scheduleAdhanAlarm(id: Int, timeMillis: Long, soundName: String, title: String, body: String, notificationId: Int) {
@@ -138,10 +143,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun cancelPrePrayerAlarm(id: Int) {
-        val am = getSystemService(ALARM_SERVICE) as AlarmManager
-        val pi = PendingIntent.getBroadcast(this, id, Intent(this, PrePrayerAlarmReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        am.cancel(pi)
-        pi.cancel()
+        PrePrayerAlarmScheduler.cancel(this, id)
     }
 
     private fun cancelAdhanAlarm(id: Int) {

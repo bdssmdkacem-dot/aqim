@@ -14,11 +14,24 @@ import urllib.request
 from pathlib import Path
 
 SOURCE_URL = "https://api.quranpedia.net/dumps/mushafs-4.json.gz"
+MANIFEST_URL = "https://api.quranpedia.net/dumps/manifest.json"
 SOURCE_PAGE = "https://quranpedia.net/dumps"
-EXPECTED_VERSION = "2026-09-25"
+EXPECTED_VERSION = "2026-12-22"
 OUT = Path("assets/quran/warsh.json")
 PAGE_COUNT = 604
 SURAH_COUNT = 114
+
+
+def fetch_json(url: str) -> dict:
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "AQIM-build/2.0", "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        value = json.loads(response.read().decode("utf-8"))
+    if not isinstance(value, dict):
+        raise SystemExit(f"Expected a JSON object from {url}")
+    return value
 
 
 def download() -> bytes:
@@ -31,6 +44,18 @@ def download() -> bytes:
 
 
 def main() -> None:
+    manifest = fetch_json(MANIFEST_URL)
+    manifest_version = manifest.get("version")
+    if manifest_version != EXPECTED_VERSION:
+        raise SystemExit(
+            f"Unexpected Quranpedia manifest version: {manifest_version!r}; "
+            f"expected the reviewed release {EXPECTED_VERSION!r}"
+        )
+    print(
+        "Verified Quranpedia manifest: "
+        f"{manifest_version} ({manifest.get('generated_at', 'timestamp unavailable')})"
+    )
+
     print(f"Downloading Warsh Quran dataset from {SOURCE_URL}")
     payload = gzip.decompress(download())
     root = json.loads(payload.decode("utf-8"))
@@ -40,8 +65,12 @@ def main() -> None:
 
     license_info = root.get("license") or {}
     version = license_info.get("version") if isinstance(license_info, dict) else None
-    if version:
-        print(f"Quranpedia dump version: {version}")
+    if version != EXPECTED_VERSION:
+        raise SystemExit(
+            f"Unexpected Quranpedia dump version: {version!r}; "
+            f"expected the reviewed release {EXPECTED_VERSION!r}"
+        )
+    print(f"Verified Quranpedia dump version: {version}")
 
     def extract_surahs(value):
         if isinstance(value, dict):

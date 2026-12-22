@@ -141,8 +141,8 @@ else:
 # settings/location/timezone refresh.
 needle = "    await _nativeAdhanChannel.invokeMethod('cancelAllAdhanAlarms');\n"
 replacement = needle + "    for (final id in <int>[0, 3, 4, 10, 20, 30, 40]) {\n      await _nativeAdhanChannel.invokeMethod('cancel', <String, dynamic>{'id': id});\n    }\n"
-if needle in text and replacement not in text:
-    text = text.replace(needle, replacement, 1)
+if replacement not in text:
+    raise SystemExit('Committed native pre-prayer alarm cleanup is missing; refusing to patch source during the release build.')
 notifications.write_text(text, encoding='utf-8')
 
 # Android 12+ requires a system-intent receiver to be exported when it has a

@@ -11,6 +11,7 @@ import '../navigation/nav_key.dart';
 import '../screens/missed_prayer_response_screen.dart';
 import '../screens/pre_prayer_screen.dart';
 import '../screens/quran_screen.dart';
+import '../screens/qada_prayer_screen.dart';
 import 'religious_events_service.dart';
 import 'offline_prayer_times_service.dart';
 
@@ -42,6 +43,8 @@ class NotificationService {
   static const _quranMaghribId = 9005;
   static const _witrId = 9010;
   static const _religiousBaseId = 9200;
+  static const _qadaDailyReminderId = 9300;
+  static const _qadaPrefix = 'qada:';
 
   Future<void> init() {
     if (_initialized) return Future.value();
@@ -155,12 +158,25 @@ class NotificationService {
     return notificationPolicyAccessGranted;
   }
 
+  Future<bool> refreshFullScreenIntentPermission() async {
+    await init();
+    try {
+      return await _nativeAdhanChannel.invokeMethod<bool>(
+            'canUseFullScreenIntent',
+          ) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> requestFullScreenIntentPermission() async {
     await init();
-    final android = _android;
-    if (android == null) return false;
     try {
-      return await android.requestFullScreenIntentPermission() ?? false;
+      return await _nativeAdhanChannel.invokeMethod<bool>(
+            'requestFullScreenIntentPermission',
+          ) ??
+          false;
     } catch (_) {
       return false;
     }
@@ -221,16 +237,18 @@ class NotificationService {
     await init();
     if (!await areNotificationsEnabled())
       throw StateError('NOTIFICATIONS_PERMISSION_REQUIRED');
+    // Exact alarms are a user-granted special access on modern Android.
+    // Never open system settings from a routine schedule refresh. The user
+    // can opt in from Settings; otherwise use inexactAllowWhileIdle safely.
     await refreshExactAlarmPermission();
     await refreshNotificationPolicyAccess();
-    if (!exactAlarmPermissionGranted) {
-      await requestExactAlarmPermission();
-      await refreshExactAlarmPermission();
-    }
 
     // The dedicated native alarm is the only scheduler for real Adhan audio.
     // Clear it before every rebuild so changed settings cannot leave stale alarms.
     await _nativeAdhanChannel.invokeMethod('cancelAllAdhanAlarms');
+    for (final id in <int>[0, 3, 4, 10, 20, 30, 40]) {
+      await _nativeAdhanChannel.invokeMethod('cancel', <String, dynamic>{'id': id});
+    }
     for (final id in <int>[0, 3, 4, 10, 20, 30, 40]) {
       await _nativeAdhanChannel
           .invokeMethod('cancel', <String, dynamic>{'id': id});
@@ -248,6 +266,8 @@ class NotificationService {
     final selectedPrePrayers = (prefs.getStringList('pre_prayer_prayers') ??
             Prayer.values.map((p) => p.name).toList())
         .toSet();
+    final missedCheckInEnabled =
+        prefs.getBool('missed_checkin_enabled') ?? true;
 
     for (final entry in realTimes.entries) {
       final prayer = entry.key;
@@ -283,13 +303,13 @@ class NotificationService {
             body: 'حيّ على الصلاة، حيّ على الفلاح.',
             scheduledDate: prayerTime,
             payload: prayer.name);
-      if (missedTime.isAfter(now))
+      if (missedCheckInEnabled && missedTime.isAfter(now))
         await _scheduleCheckIn(
             id: _idFor(prayer, 1),
             title: isJumuah
-                ? 'فاتتك صلاة الجمعة'
-                : 'فاتتك صلاة ${prayer.arabicName}',
-            body: 'اضغط هنا لتجيب مباشرة: هل صليتها أم لا؟',
+                ? 'تذكير بصلاة الجمعة'
+                : 'تذكير بصلاة ${prayer.arabicName}',
+            body: 'هل أديتها؟ اضغط لتسجيل حالتها في أقم.',
             scheduledDate: missedTime,
             payload: '$_missedPrefix${prayer.name}');
     }
@@ -320,6 +340,8 @@ class NotificationService {
     final prePrayerEnabled = prefs.getBool('pre_prayer_enabled') ?? true;
     final selectedPrePrayers = (prefs.getStringList('pre_prayer_prayers') ??
             Prayer.values.map((p) => p.name).toList()).toSet();
+    final missedCheckInEnabled =
+        prefs.getBool('missed_checkin_enabled') ?? true;
 
     for (final entry in tomorrowTimes.entries) {
       final prayer = entry.key;
@@ -327,6 +349,17 @@ class NotificationService {
       final isJumuah =
           prayer == Prayer.dhuhr && prayerTime.weekday == DateTime.friday;
       final base = offset + prayer.index * 10;
+      // Clear tomorrow's previous pre-prayer alarm in both scheduling paths
+      // before applying the current opt-in and alert-mode preferences.
+      await _nativeAdhanChannel.invokeMethod('cancel', <String, dynamic>{'id': base});
+      await _plugin.cancel(id: base);
+      // Clear stale tomorrow check-in and Adhan IDs before applying current
+      // preferences, regardless of whether the replacement uses native audio
+      // or a Flutter ringtone/vibration notification.
+      await _plugin.cancel(id: base + 1);
+      await _nativeAdhanChannel.invokeMethod(
+        'cancelAdhan', <String, dynamic>{'id': base + 2});
+      await _plugin.cancel(id: base + 2);
       if (prePrayerEnabled && selectedPrePrayers.contains(prayer.name)) {
         final alarmTime = prayerTime.subtract(Duration(minutes: beforeMinutes));
         if (alarmTime.isAfter(now)) {
@@ -349,11 +382,13 @@ class NotificationService {
           scheduledDate: prayerTime, payload: prayer.name);
       }
       final missedTime = prayerTime.add(Duration(minutes: afterMinutes));
-      if (missedTime.isAfter(now)) {
+      if (!missedCheckInEnabled) {
+        await _plugin.cancel(id: base + 1);
+      } else if (missedTime.isAfter(now)) {
         await _scheduleCheckIn(
           id: base + 1,
-          title: isJumuah ? 'فاتتك صلاة الجمعة' : 'فاتتك صلاة ${prayer.arabicName}',
-          body: 'اضغط هنا لتجيب مباشرة: هل صليتها أم لا؟',
+          title: isJumuah ? 'تذكير بصلاة الجمعة' : 'تذكير بصلاة ${prayer.arabicName}',
+          body: 'هل أديتها؟ اضغط لتسجيل حالتها في أقم.',
           scheduledDate: missedTime,
           payload: '$_missedPrefix${prayer.name}');
       }
@@ -380,6 +415,7 @@ class NotificationService {
         'ورد القرآن — بعد المغرب', 'قبل أن ينتهي الغد، افتح القرآن وأكمل وردك.'),
     };
     for (final entry in quranSlots.entries) {
+      await _plugin.cancel(id: entry.key);
       final scheduled = entry.value.$1;
       if (scheduled == null || !scheduled.isAfter(now)) continue;
       await _scheduleExact(
@@ -390,6 +426,7 @@ class NotificationService {
           channelName: 'قراءة القرآن',
           description: 'تذكيرات يومية متفرقة لقراءة القرآن الكريم'));
     }
+    await _plugin.cancel(id: offset + _witrId);
     final witr = tomorrowTimes[Prayer.isha]?.add(const Duration(minutes: 5));
     if (witr != null && witr.isAfter(now)) {
       await _scheduleExact(
@@ -698,6 +735,66 @@ class NotificationService {
                 'تذكير بعد صلاة العشاء بخمس دقائق بصلاة الشفع والوتر'));
   }
 
+  /// Schedules one gentle, user-selected daily qada reminder.
+  /// Inexact delivery is intentional: this is a routine reminder, not an alarm,
+  /// so it must not request Android's special exact-alarm access.
+  Future<void> scheduleQadaDailyReminder({
+    required int hour,
+    required int minute,
+    bool skipToday = false,
+  }) async {
+    await init();
+    await _plugin.cancel(id: _qadaDailyReminderId);
+    await refreshPermissionStatus();
+    if (!notificationsPermissionGranted) {
+      throw StateError('NOTIFICATIONS_PERMISSION_REQUIRED');
+    }
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+      throw ArgumentError('Qada reminder time must be a valid local time.');
+    }
+
+    final now = tz.TZDateTime.now(tz.local);
+    var first = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
+    if (skipToday || !first.isAfter(now)) {
+      first = first.add(const Duration(days: 1));
+    }
+
+    await _plugin.zonedSchedule(
+      id: _qadaDailyReminderId,
+      title: 'تذكير لطيف بخطة القضاء',
+      body: 'إن كان وقتك مناسباً، يمكنك إتمام ما اخترته من صلوات القضاء.',
+      scheduledDate: first,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'aqim_qada_daily_v1',
+          'تذكير خطة القضاء',
+          channelDescription: 'تذكير يومي اختياري بوقت يحدده المستخدم',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+          category: AndroidNotificationCategory.reminder,
+          playSound: false,
+          enableVibration: false,
+          visibility: NotificationVisibility.private,
+        ),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+      payload: '$_qadaPrefix' 'daily',
+    );
+  }
+
+  Future<void> cancelQadaDailyReminder() async {
+    await init();
+    await _plugin.cancel(id: _qadaDailyReminderId);
+  }
+
   Future<void> scheduleWeeklySummary(String text) async {
     await init();
     final now = tz.TZDateTime.now(tz.local);
@@ -768,6 +865,10 @@ class NotificationService {
       if (prayer != null)
         Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => MissedPrayerResponseScreen(prayer: prayer)));
+    } else if (payload == '$_qadaPrefix' 'daily') {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const QadaPrayerScreen()),
+      );
     } else if (payload.startsWith(_quranPrefix)) {
       final page = int.tryParse(payload.substring(_quranPrefix.length));
       if (page != null)

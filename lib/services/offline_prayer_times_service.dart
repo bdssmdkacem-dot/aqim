@@ -3,6 +3,13 @@ import '../models/prayer.dart';
 
 /// يحسب أوقات الصلاة محليًا على الهاتف بلا إنترنت.
 class OfflinePrayerTimesService {
+  // AlAdhan calculation method 21 (Morocco): Fajr 19°, Isha 17°,
+  // AlAdhan method 21 (Morocco) publishes Fajr 19° and Isha 17°.
+  // Keep Dhuhr and Maghrib at the astronomical transit/sunset values; the
+  // method endpoint does not define fixed minute adjustments for either.
+  static const double _moroccoFajrAngle = 19.0;
+  static const double _moroccoIshaAngle = 17.0;
+
   static Map<Prayer, DateTime>? calculateToday({
     required double latitude,
     required double longitude,
@@ -18,16 +25,22 @@ class OfflinePrayerTimesService {
     required DateTime date,
     required double latitude,
     required double longitude,
+    Duration? timezoneOffsetOverride,
   }) {
     try {
       final localDate = DateTime(date.year, date.month, date.day);
       final jd = _julianDate(localDate.year, localDate.month, localDate.day);
       final sun = _sunPosition(jd);
-      final tzOffsetHours = DateTime.now().timeZoneOffset.inMinutes / 60.0;
+      // Use the local-noon offset for the requested date. Morocco's DST
+      // transition can happen before Fajr; midnight may still carry the old
+      // GMT+1 offset while the prayer times later that day use GMT+0.
+      final localNoon = DateTime(date.year, date.month, date.day, 12);
+      final tzOffsetHours =
+          (timezoneOffsetOverride ?? localNoon.timeZoneOffset).inMinutes / 60.0;
       final dhuhrLocal =
           12 + tzOffsetHours - longitude / 15 - sun.equationOfTime;
-      final fajrH = _hourAngle(18.0, latitude, sun.declination);
-      final ishaH = _hourAngle(17.0, latitude, sun.declination);
+      final fajrH = _hourAngle(_moroccoFajrAngle, latitude, sun.declination);
+      final ishaH = _hourAngle(_moroccoIshaAngle, latitude, sun.declination);
       final maghribH = _hourAngle(0.833, latitude, sun.declination);
       final asrH = _asrHourAngle(latitude, sun.declination);
       if ([fajrH, ishaH, maghribH, asrH].contains(null)) return null;
@@ -35,7 +48,11 @@ class OfflinePrayerTimesService {
       DateTime timeFromHours(double hours) {
         final h = _fixHour(hours);
         final totalMinutes = (h * 60).round();
-        return localDate.add(Duration(minutes: totalMinutes));
+        final hour = totalMinutes ~/ 60;
+        final minute = totalMinutes % 60;
+        // Construct the local wall-clock time directly. Adding a 24-hour
+        // duration to midnight can shift every prayer by one hour on DST days.
+        return DateTime(date.year, date.month, date.day, hour, minute);
       }
 
       return {

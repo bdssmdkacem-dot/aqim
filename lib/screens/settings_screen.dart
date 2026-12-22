@@ -68,6 +68,8 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
   bool _batteryReady = false;
   bool _exactAlarmAccess = false;
   bool _requestingExactAlarmAccess = false;
+  bool _fullScreenIntentAccess = true;
+  bool _requestingFullScreenIntentAccess = false;
   bool _checkingBattery = true;
   bool _prePrayerEnabled = true;
   bool _missedCheckInEnabled = true;
@@ -87,6 +89,7 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
     _loadPreferences();
     _checkBattery();
     _refreshExactAlarmAccess();
+    _refreshFullScreenIntentAccess();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<AppState>().refreshNotificationStatus();
     });
@@ -104,6 +107,7 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
     if (state == AppLifecycleState.resumed) {
       _checkBattery();
       _refreshExactAlarmAccess();
+      _refreshFullScreenIntentAccess();
       if (mounted) context.read<AppState>().refreshNotificationStatus();
     }
   }
@@ -115,6 +119,49 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
       if (mounted) setState(() => _exactAlarmAccess = granted);
     } catch (_) {
       if (mounted) setState(() => _exactAlarmAccess = false);
+    }
+  }
+
+  Future<void> _refreshFullScreenIntentAccess() async {
+    try {
+      final granted =
+          await NotificationService.instance.refreshFullScreenIntentPermission();
+      if (mounted) setState(() => _fullScreenIntentAccess = granted);
+    } catch (_) {
+      if (mounted) setState(() => _fullScreenIntentAccess = false);
+    }
+  }
+
+  Future<void> _requestFullScreenIntentAccess() async {
+    if (_requestingFullScreenIntentAccess) return;
+    setState(() => _requestingFullScreenIntentAccess = true);
+    try {
+      final opened =
+          await NotificationService.instance.requestFullScreenIntentPermission();
+      if (!mounted) return;
+      if (!opened) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تعذّر فتح إعداد السماح بتنبيه ملء الشاشة.'),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'تحقق من إعداد Android، وفعّل السماح لأقم ثم ارجع إلى التطبيق.',
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذّر فتح إعدادات Android.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _requestingFullScreenIntentAccess = false);
     }
   }
 
@@ -261,6 +308,35 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
                 padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
                 children: [
               _StatusCard(state: state),
+              if (!_fullScreenIntentAccess) ...[
+                const SizedBox(height: 10),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.fullscreen_rounded,
+                      color: AppColors.gold,
+                    ),
+                    title: const Text(
+                      'تنبيه الصلاة على كامل الشاشة',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: const Text(
+                      'قد يتطلب Android 14 وما بعده السماح بهذا الوصول يدوياً لعرض تنبيه الصلاة عند قفل الهاتف.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    trailing: _requestingFullScreenIntentAccess
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.chevron_left_rounded),
+                    onTap: _requestingFullScreenIntentAccess
+                        ? null
+                        : _requestFullScreenIntentAccess,
+                  ),
+                ),
+              ],
               if (!_exactAlarmAccess) ...[
                 const SizedBox(height: 10),
                 Card(

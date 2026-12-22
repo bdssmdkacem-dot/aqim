@@ -115,12 +115,37 @@ void main() {
     final method = source.substring(start, end);
     final nativeCancel = method.indexOf("invokeMethod('cancel'");
     final pluginCancel = method.indexOf('_plugin.cancel(id: base)');
+    final checkInCancel = method.indexOf('_plugin.cancel(id: base + 1)');
+    final nativeAdhanCancel = method.indexOf("invokeMethod(\n        'cancelAdhan'");
+    final pluginAdhanCancel = method.indexOf('_plugin.cancel(id: base + 2)');
     final schedulingGuard = method.indexOf('if (prePrayerEnabled');
+    final adhanGuard = method.indexOf('if (adhanEnabled');
+    final checkInGuard = method.indexOf('if (!missedCheckInEnabled');
 
-    expect(nativeCancel, greaterThanOrEqualTo(0));
-    expect(pluginCancel, greaterThanOrEqualTo(0));
+    for (final cancellation in [
+      nativeCancel,
+      pluginCancel,
+      checkInCancel,
+      nativeAdhanCancel,
+      pluginAdhanCancel,
+    ]) {
+      expect(cancellation, greaterThanOrEqualTo(0));
+    }
     expect(nativeCancel, lessThan(schedulingGuard));
     expect(pluginCancel, lessThan(schedulingGuard));
+    expect(checkInCancel, lessThan(checkInGuard));
+    expect(nativeAdhanCancel, lessThan(adhanGuard));
+    expect(pluginAdhanCancel, lessThan(adhanGuard));
+
+    final quranLoop = method.indexOf('for (final entry in quranSlots.entries)');
+    final quranCancel = method.indexOf('_plugin.cancel(id: entry.key)', quranLoop);
+    final quranScheduleGuard = method.indexOf('if (scheduled == null', quranLoop);
+    final witrCancel = method.indexOf('_plugin.cancel(id: offset + _witrId)');
+    final witrGuard = method.indexOf('if (witr != null');
+    expect(quranCancel, greaterThanOrEqualTo(0));
+    expect(quranCancel, lessThan(quranScheduleGuard));
+    expect(witrCancel, greaterThanOrEqualTo(0));
+    expect(witrCancel, lessThan(witrGuard));
   });
 
   test('native tomorrow Adhan IDs replace Flutter offline safety IDs', () {

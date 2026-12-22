@@ -155,15 +155,20 @@ void main() {
     expect(nativeAdhanCancel, lessThan(adhanGuard));
     expect(pluginAdhanCancel, lessThan(adhanGuard));
 
-    final quranLoop = method.indexOf('for (final entry in quranSlots.entries)');
-    final quranCancel = method.indexOf('_plugin.cancel(id: entry.key)', quranLoop);
-    final quranScheduleGuard = method.indexOf('if (scheduled == null', quranLoop);
-    final witrCancel = method.indexOf('_plugin.cancel(id: offset + _witrId)');
+    final quranCancel = RegExp(
+      r'_plugin\\.cancel\\(\\s*id:\\s*entry\\.key\\s*\\)',
+    ).firstMatch(method);
+    final quranScheduleGuard = method.indexOf('if (scheduled == null');
+    final witrCancel = RegExp(
+      r'_plugin\\.cancel\\(\\s*id:\\s*offset\\s*\\+\\s*_witrId\\s*\\)',
+    ).firstMatch(method);
     final witrGuard = method.indexOf('if (witr != null');
-    expect(quranCancel, greaterThanOrEqualTo(0));
-    expect(quranCancel, lessThan(quranScheduleGuard));
-    expect(witrCancel, greaterThanOrEqualTo(0));
-    expect(witrCancel, lessThan(witrGuard));
+    expect(quranCancel, isNotNull);
+    expect(quranScheduleGuard, greaterThanOrEqualTo(0));
+    expect(quranCancel!.start, lessThan(quranScheduleGuard));
+    expect(witrCancel, isNotNull);
+    expect(witrGuard, greaterThanOrEqualTo(0));
+    expect(witrCancel!.start, lessThan(witrGuard));
   });
 
   test('native tomorrow Adhan IDs replace Flutter offline safety IDs', () {

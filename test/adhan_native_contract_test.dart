@@ -59,6 +59,24 @@ void main() {
     expect(method, isNot(contains('cancelAllStoredAlarms(context)')));
   });
 
+  test('native scheduler falls back to offline Morocco timings', () {
+    final source = File(
+      'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',
+    ).readAsStringSync();
+
+    expect(source, contains('private fun calculateOfflinePrayerTimings('));
+    expect(
+      source,
+      contains('?: calculateOfflinePrayerTimings(calendar, lat, lng)'),
+    );
+    expect(source, contains('fetchApiTimings(url)'));
+    expect(source, contains('hasCompletePrayerTimings'));
+    expect(source, contains('getOffset(localNoon.timeInMillis)'));
+    expect(source, contains('prayerHourAngle(19.0'));
+    expect(source, contains('prayerHourAngle(17.0'));
+    expect(source, contains('prayerHourAngle(0.833'));
+  });
+
   test('refresh rejects incomplete API schedules before replacing alarms', () {
     final source = File(
       'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',

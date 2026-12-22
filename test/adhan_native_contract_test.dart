@@ -80,6 +80,31 @@ void main() {
     expect(settingsSource, contains('loadPrayerTimes()'));
   });
 
+  test('native pre-prayer alarms persist and restore after reboot', () {
+    final scheduler = File(
+      'android/app/src/main/kotlin/com/aqim/app/PrePrayerAlarmScheduler.kt',
+    ).readAsStringSync();
+    final activity = File(
+      'android/app/src/main/kotlin/com/aqim/app/MainActivity.kt',
+    ).readAsStringSync();
+    final receiver = File(
+      'android/app/src/main/kotlin/com/aqim/app/AdhanBootReceiver.kt',
+    ).readAsStringSync();
+
+    expect(scheduler, contains('aqim_native_pre_prayer_alarms'));
+    expect(scheduler, contains('fun schedule('));
+    expect(scheduler, contains('fun restoreAll('));
+    expect(scheduler, contains('Calendar.getInstance()'));
+    expect(scheduler, contains('record.getInt("year")'));
+    expect(scheduler, contains('record.getInt("month")'));
+    expect(scheduler, contains('record.getInt("day")'));
+    expect(scheduler, contains('record.getInt("hour")'));
+    expect(scheduler, contains('record.getInt("minute")'));
+    expect(activity, contains('PrePrayerAlarmScheduler.schedule(this'));
+    expect(activity, contains('PrePrayerAlarmScheduler.cancel(this, id)'));
+    expect(receiver, contains('PrePrayerAlarmScheduler.restoreAll(context)'));
+  });
+
   test('native scheduler falls back to offline Morocco timings', () {
     final source = File(
       'android/app/src/main/kotlin/com/aqim/app/AdhanAlarmScheduler.kt',

@@ -338,6 +338,13 @@ class NotificationService {
       // before applying the current opt-in and alert-mode preferences.
       await _nativeAdhanChannel.invokeMethod('cancel', <String, dynamic>{'id': base});
       await _plugin.cancel(id: base);
+      // Clear stale tomorrow check-in and Adhan IDs before applying current
+      // preferences, regardless of whether the replacement uses native audio
+      // or a Flutter ringtone/vibration notification.
+      await _plugin.cancel(id: base + 1);
+      await _nativeAdhanChannel.invokeMethod(
+        'cancelAdhan', <String, dynamic>{'id': base + 2});
+      await _plugin.cancel(id: base + 2);
       if (prePrayerEnabled && selectedPrePrayers.contains(prayer.name)) {
         final alarmTime = prayerTime.subtract(Duration(minutes: beforeMinutes));
         if (alarmTime.isAfter(now)) {
@@ -393,6 +400,7 @@ class NotificationService {
         'ورد القرآن — بعد المغرب', 'قبل أن ينتهي الغد، افتح القرآن وأكمل وردك.'),
     };
     for (final entry in quranSlots.entries) {
+      await _plugin.cancel(id: entry.key);
       final scheduled = entry.value.$1;
       if (scheduled == null || !scheduled.isAfter(now)) continue;
       await _scheduleExact(
@@ -403,6 +411,7 @@ class NotificationService {
           channelName: 'قراءة القرآن',
           description: 'تذكيرات يومية متفرقة لقراءة القرآن الكريم'));
     }
+    await _plugin.cancel(id: offset + _witrId);
     final witr = tomorrowTimes[Prayer.isha]?.add(const Duration(minutes: 5));
     if (witr != null && witr.isAfter(now)) {
       await _scheduleExact(

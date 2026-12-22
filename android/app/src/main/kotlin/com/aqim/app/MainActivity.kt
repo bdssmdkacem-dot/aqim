@@ -2,6 +2,7 @@ package com.aqim.app
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -42,6 +43,31 @@ class MainActivity : FlutterActivity() {
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, prePrayerAlarmChannel).setMethodCallHandler { call, result ->
             when (call.method) {
+                "canUseFullScreenIntent" -> {
+                    val allowed = if (Build.VERSION.SDK_INT >= 34) {
+                        getSystemService(NotificationManager::class.java)
+                            ?.canUseFullScreenIntent() ?: false
+                    } else {
+                        true
+                    }
+                    result.success(allowed)
+                }
+                "requestFullScreenIntentPermission" -> {
+                    if (Build.VERSION.SDK_INT < 34) {
+                        result.success(true)
+                    } else {
+                        try {
+                            startActivity(
+                                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
+                                    data = Uri.parse("package:$packageName")
+                                }
+                            )
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+                }
                 "schedule" -> {
                     val id = call.argument<Int>("id") ?: return@setMethodCallHandler result.error("ARG", "Missing id", null)
                     val timeMillis = call.argument<Long>("timeMillis") ?: return@setMethodCallHandler result.error("ARG", "Missing timeMillis", null)

@@ -11,7 +11,8 @@ This checklist is a release gate, not a substitute for CI. Run it on the final s
 - [ ] Disable network after scheduling; verify the next-day safety alarms remain scheduled.
 - [ ] Verify each prayer produces exactly one Adhan playback, not a second playback one hour later.
 - [ ] Verify the current-day refresh does not erase tomorrow's alarms and the tomorrow refresh does not erase today's alarms.
-- [ ] Reboot the device and verify both local-date alarm sets are restored.
+- [ ] Reboot the device and verify both native Adhan alarm sets and native pre-prayer alarm sets are restored without opening Aqim.
+- [ ] Change the device timezone and verify pre-prayer alarm wall-clock times are restored for the same local date, with expired alarms discarded.
 - [ ] Change the selected Adhan sound and verify today's and tomorrow's alarms use the selected sound.
 - [ ] Disable Adhan and verify all native Adhan alarm IDs, including tomorrow's safety IDs, are canceled.
 - [ ] Verify pre-prayer alerts remain separate from Adhan audio and do not play the Adhan recording.

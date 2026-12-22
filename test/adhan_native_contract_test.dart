@@ -156,11 +156,11 @@ void main() {
     expect(pluginAdhanCancel, lessThan(adhanGuard));
 
     final quranCancel = RegExp(
-      r'_plugin\\.cancel\\(\\s*id:\\s*entry\\.key\\s*\\)',
+      r'_plugin\.cancel\(\s*id:\s*entry\.key\s*\)',
     ).firstMatch(method);
     final quranScheduleGuard = method.indexOf('if (scheduled == null');
     final witrCancel = RegExp(
-      r'_plugin\\.cancel\\(\\s*id:\\s*offset\\s*\\+\\s*_witrId\\s*\\)',
+      r'_plugin\.cancel\(\s*id:\s*offset\s*\+\s*_witrId\s*\)',
     ).firstMatch(method);
     final witrGuard = method.indexOf('if (witr != null');
     expect(quranCancel, isNotNull);

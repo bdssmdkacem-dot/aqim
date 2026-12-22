@@ -158,12 +158,25 @@ class NotificationService {
     return notificationPolicyAccessGranted;
   }
 
+  Future<bool> refreshFullScreenIntentPermission() async {
+    await init();
+    try {
+      return await _nativeAdhanChannel.invokeMethod<bool>(
+            'canUseFullScreenIntent',
+          ) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> requestFullScreenIntentPermission() async {
     await init();
-    final android = _android;
-    if (android == null) return false;
     try {
-      return await android.requestFullScreenIntentPermission() ?? false;
+      return await _nativeAdhanChannel.invokeMethod<bool>(
+            'requestFullScreenIntentPermission',
+          ) ??
+          false;
     } catch (_) {
       return false;
     }

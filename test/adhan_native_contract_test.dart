@@ -126,7 +126,7 @@ void main() {
     final source = File('lib/services/notification_service.dart')
         .readAsStringSync();
     final start = source.indexOf('  Future<void> _scheduleTomorrowSafety(');
-    final end = source.indexOf('    final riwaya =', start);
+    final end = source.indexOf('  Future<void> _scheduleReligiousEvents()', start);
 
     expect(start, greaterThanOrEqualTo(0));
     expect(end, greaterThan(start));

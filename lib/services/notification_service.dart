@@ -234,6 +234,9 @@ class NotificationService {
     // Clear it before every rebuild so changed settings cannot leave stale alarms.
     await _nativeAdhanChannel.invokeMethod('cancelAllAdhanAlarms');
     for (final id in <int>[0, 3, 4, 10, 20, 30, 40]) {
+      await _nativeAdhanChannel.invokeMethod('cancel', <String, dynamic>{'id': id});
+    }
+    for (final id in <int>[0, 3, 4, 10, 20, 30, 40]) {
       await _nativeAdhanChannel
           .invokeMethod('cancel', <String, dynamic>{'id': id});
     }

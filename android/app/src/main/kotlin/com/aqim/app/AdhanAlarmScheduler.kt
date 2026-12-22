@@ -13,6 +13,14 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.PI
+import kotlin.math.acos
+import kotlin.math.atan
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.sin
+import kotlin.math.tan
+import kotlin.math.roundToInt
 
 /** Native Adhan scheduler. Keeps prayer-time alarms independent of Flutter process state. */
 object AdhanAlarmScheduler {
@@ -224,6 +232,185 @@ object AdhanAlarmScheduler {
             (calendar.get(Calendar.HOUR_OF_DAY) > PRE_MIDNIGHT_REFRESH_HOUR ||
                 calendar.get(Calendar.MINUTE) >= PRE_MIDNIGHT_REFRESH_MINUTE)
 
+    private data class SunPosition(
+        val declination: Double,
+        val equationOfTime: Double
+    )
+
+    private fun degrees(value: Double): Double = value * PI / 180.0
+    private fun radians(value: Double): Double = value * 180.0 / PI
+
+    private fun fixAngle(value: Double): Double {
+        val normalized = value - 360.0 * floor(value / 360.0)
+        return if (normalized < 0.0) normalized + 360.0 else normalized
+    }
+
+    private fun fixHour(value: Double): Double {
+        val normalized = value - 24.0 * floor(value / 24.0)
+        return if (normalized < 0.0) normalized + 24.0 else normalized
+    }
+
+    private fun julianDate(year: Int, month: Int, day: Int): Double {
+        var adjustedYear = year
+        var adjustedMonth = month
+        if (adjustedMonth <= 2) {
+            adjustedYear -= 1
+            adjustedMonth += 12
+        }
+        val century = floor(adjustedYear / 100.0)
+        val correction = 2.0 - century + floor(century / 4.0)
+        return floor(365.25 * (adjustedYear + 4716)) +
+            floor(30.6001 * (adjustedMonth + 1)) +
+            day + correction - 1524.5
+    }
+
+    private fun sunPosition(julianDay: Double): SunPosition {
+        val days = julianDay - 2451545.0
+        val meanAnomaly = fixAngle(357.529 + 0.98560028 * days)
+        val meanLongitude = fixAngle(280.459 + 0.98564736 * days)
+        val eclipticLongitude = fixAngle(
+            meanLongitude +
+                1.915 * kotlin.math.sin(degrees(meanAnomaly)) +
+                0.020 * kotlin.math.sin(degrees(2.0 * meanAnomaly))
+        )
+        val obliquity = 23.439 - 0.00000036 * days
+        var rightAscension = radians(
+            kotlin.math.atan2(
+                kotlin.math.cos(degrees(obliquity)) *
+                    kotlin.math.sin(degrees(eclipticLongitude)),
+                kotlin.math.cos(degrees(eclipticLongitude))
+            )
+        ) / 15.0
+        rightAscension = fixHour(rightAscension)
+        val equationOfTime = meanLongitude / 15.0 - rightAscension
+        val declination = radians(
+            kotlin.math.asin(
+                kotlin.math.sin(degrees(obliquity)) *
+                    kotlin.math.sin(degrees(eclipticLongitude))
+            )
+        )
+        return SunPosition(declination, equationOfTime)
+    }
+
+    private fun prayerHourAngle(
+        angle: Double,
+        latitude: Double,
+        declination: Double
+    ): Double? {
+        val numerator = -kotlin.math.sin(degrees(angle)) -
+            kotlin.math.sin(degrees(latitude)) *
+            kotlin.math.sin(degrees(declination))
+        val denominator = kotlin.math.cos(degrees(latitude)) *
+            kotlin.math.cos(degrees(declination))
+        val term = numerator / denominator
+        if (term.isNaN()) return null
+        return radians(acos(term.coerceIn(-1.0, 1.0))) / 15.0
+    }
+
+    private fun asrHourAngle(latitude: Double, declination: Double): Double? {
+        val angle = -radians(
+            atan(
+                1.0 / (
+                    1.0 + kotlin.math.tan(
+                        degrees(kotlin.math.abs(latitude - declination))
+                    )
+                )
+            )
+        )
+        return prayerHourAngle(angle, latitude, declination)
+    }
+
+    /**
+     * Offline fallback mirrors OfflinePrayerTimesService: Morocco Fajr 19°,
+     * Isha 17°, standard Asr shadow, sunset 0.833°, and the target date's
+     * local-noon timezone offset. This keeps the native next-day scheduler
+     * working after the app is closed and connectivity is lost.
+     */
+    private fun calculateOfflinePrayerTimings(
+        date: Calendar,
+        latitude: Double,
+        longitude: Double
+    ): JSONObject? {
+        if (
+            !latitude.isFinite() || !longitude.isFinite() ||
+            latitude !in -90.0..90.0 || longitude !in -180.0..180.0
+        ) return null
+
+        val year = date.get(Calendar.YEAR)
+        val month = date.get(Calendar.MONTH) + 1
+        val day = date.get(Calendar.DAY_OF_MONTH)
+        val sun = sunPosition(julianDate(year, month, day))
+        val localNoon = (date.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, 12)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val timezoneHours =
+            TimeZone.getDefault().getOffset(localNoon.timeInMillis) / 3600000.0
+        val dhuhr = 12.0 + timezoneHours - longitude / 15.0 -
+            sun.equationOfTime
+        val fajr = prayerHourAngle(19.0, latitude, sun.declination)
+            ?: return null
+        val isha = prayerHourAngle(17.0, latitude, sun.declination)
+            ?: return null
+        val maghrib = prayerHourAngle(0.833, latitude, sun.declination)
+            ?: return null
+        val asr = asrHourAngle(latitude, sun.declination) ?: return null
+
+        fun formatted(hours: Double): String {
+            val totalMinutes = (fixHour(hours) * 60.0).roundToInt()
+            val minuteOfDay = ((totalMinutes % 1440) + 1440) % 1440
+            return String.format(
+                Locale.US,
+                "%02d:%02d",
+                minuteOfDay / 60,
+                minuteOfDay % 60
+            )
+        }
+
+        return JSONObject()
+            .put("Fajr", formatted(dhuhr - fajr))
+            .put("Dhuhr", formatted(dhuhr))
+            .put("Asr", formatted(dhuhr + asr))
+            .put("Maghrib", formatted(dhuhr + maghrib))
+            .put("Isha", formatted(dhuhr + isha))
+    }
+
+    private fun fetchApiTimings(url: URL): JSONObject? {
+        var connection: HttpURLConnection? = null
+        return try {
+            val active = url.openConnection() as HttpURLConnection
+            connection = active
+            active.connectTimeout = 10000
+            active.readTimeout = 10000
+            active.requestMethod = "GET"
+            if (active.responseCode !in 200..299) {
+                null
+            } else {
+                val response = active.inputStream.bufferedReader().use { it.readText() }
+                JSONObject(response).getJSONObject("data").getJSONObject("timings")
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    private fun hasCompletePrayerTimings(timings: JSONObject): Boolean =
+        prayerKeys.all { key ->
+            val parts = timings.optString(key).substringBefore(" ").split(":")
+            if (parts.size < 2) {
+                false
+            } else {
+                val hour = parts[0].toIntOrNull()
+                val minute = parts[1].toIntOrNull()
+                hour != null && minute != null &&
+                    hour in 0..23 && minute in 0..59
+            }
+        }
+
     private fun refreshForDate(context: Context, calendar: Calendar) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_ENABLED, false)) return
@@ -241,14 +428,14 @@ object AdhanAlarmScheduler {
         val url = URL(
             "https://api.aladhan.com/v1/timings/$date?latitude=$lat&longitude=$lng&method=$ALADHAN_METHOD"
         )
-        val connection = url.openConnection() as HttpURLConnection
-        connection.connectTimeout = 10000
-        connection.readTimeout = 10000
-        connection.requestMethod = "GET"
         try {
-            if (connection.responseCode !in 200..299) return
-            val response = connection.inputStream.bufferedReader().use { it.readText() }
-            val timings = JSONObject(response).getJSONObject("data").getJSONObject("timings")
+            // Prefer AlAdhan when a complete response is available. A timeout,
+            // network loss, or malformed response falls back to the same local
+            // Morocco calculation used by Flutter.
+            val timings = fetchApiTimings(url)
+                ?.takeIf(::hasCompletePrayerTimings)
+                ?: calculateOfflinePrayerTimings(calendar, lat, lng)
+                ?: return
             val now = System.currentTimeMillis()
             val targetDate = dateString(calendar.timeInMillis)
             val todayDate = dateString(now)
@@ -327,7 +514,6 @@ object AdhanAlarmScheduler {
                 )
             }
         } finally {
-            connection.disconnect()
             scheduleMaintenance(context)
         }
     }

@@ -107,7 +107,7 @@ object PrePrayerAlarmScheduler {
 
         if (expiredOrInvalid.isNotEmpty()) {
             val editor = preferences.edit()
-            expiredOrInvalid.forEach(editor::remove)
+            expiredOrInvalid.forEach { key -> editor.remove(key) }
             editor.apply()
         }
     }

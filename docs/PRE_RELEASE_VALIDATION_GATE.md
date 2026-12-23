@@ -44,7 +44,7 @@ This checklist applies to the final signed release candidate. Automated success 
 
 ## Monetization and acquisition
 
-- [ ] Upgrade `google_mobile_ads` from 5.3.1 to supported 9.3.0 and Android Kotlin Gradle Plugin from 2.1.0 to 2.3.21 (required by GMA Android SDK 25.5.0 Kotlin metadata); verify the exact resolved plugin and Android/iOS GMA plus UMP dependency versions in the committed lockfile and final AAB. Preserve the AdMob application ID, ad-unit IDs, existing placements, and request frequency.
+- [ ] Upgrade `google_mobile_ads` from 5.3.1 to supported 9.3.0 and Android Kotlin Gradle Plugin from 2.1.0 to 2.3.21 (required by GMA Android SDK 25.5.0 Kotlin metadata); commit the exact reviewed `pubspec.lock` resolution and verify the Android/iOS GMA plus UMP versions in the final AAB. Preserve the AdMob application ID, ad-unit IDs, existing placements, and request frequency.
 - [ ] Test UMP accept, decline, revoke, and privacy-options flows in EEA/UK/Switzerland test geography
 - [ ] Confirm existing AdMob IDs and placements are unchanged and no intrusive ads appear in prayer/Quran flows
 - [ ] Review Arabic and English store listing text, localized screenshots, and release notes against the shipped build
@@ -83,3 +83,17 @@ The successful artifact from commit `f32221160afade4bf25a066c074315e484c7252e` a
 ## Merge sequencing — 2026-12-23
 
 PR #27 was merged into `main` on 2026-12-22 (merge commit `78a5f9bf4324bef719d731538e411489b7db2c17`) to integrate the commercial hardening and Hafs/Warsh reader for subsequent acceptance. This was not production approval. PR #28 carries the onboarding completion/startup fixes; this branch carries the supported Google Mobile Ads dependency update. Do not treat CI from a previous commit as evidence for a later head. Physical-device testing is deferred until all remaining code and pre-merge release gates are complete and merged into `main`; it must then pass before production rollout.
+
+
+## Verified Google Mobile Ads 9.3 release build — 2026-12-23
+
+PR #29 exact head `897cca1db103686f964ec0c2a4044b64ad720b3a` passed pull-request workflow [#1405](https://github.com/bdssmdkacem-dot/aqim/actions/runs/51398055201): format, analyzer, full Flutter tests, lock resolution check, signed AAB, established signing certificate check, APK, and artifact upload.
+
+Artifact `aqim-release` ID `17691027895`, SHA-256 `48ad07d41e3e9972239abc3b2023f19c5442066618b49bd0c99502b368be6291`.
+- Generated lock resolves `google_mobile_ads 9.3.0`.
+- Final AAB contains Android Google Mobile Ads SDK `25.5.0` and UMP SDK `4.0.0`.
+- AAB size: 120,301,423 bytes. APK size: 141,852,038 bytes.
+- AAB signing SHA-1: `2E:49:21:FC:3C:99:26:48:17:AE:D7:26:DC:CC:B5:4C:51:2B:E7:D8`, matching the established release certificate.
+- Android manifest still contains AdMob application ID `ca-app-pub-1377346158677931~6762437167`.
+
+The artifact includes the generated `pubspec.lock`, but the repository lockfile is still the pre-upgrade 5.3.1 version on this branch. **Do not merge PR #29 until the exact reviewed generated lockfile is committed to the branch and CI passes on that final commit.** The plugin/AAB check above is build evidence for this head only; it is not a substitute for a committed dependency lock.

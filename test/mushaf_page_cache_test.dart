@@ -107,9 +107,13 @@ void main() {
 
   test('coalesces concurrent loads for the same riwaya and page', () async {
     final responseGate = Completer<void>();
+    final bothRequestsReceived = Completer<void>();
     var requestsReceived = 0;
     final cache = createCache((request) async {
       requestsReceived++;
+      if (requestsReceived == 2 && !bothRequestsReceived.isCompleted) {
+        bothRequestsReceived.complete();
+      }
       await responseGate.future;
       if (request.url.path.endsWith('.svg')) {
         return http.Response(_validSvg, HttpStatus.ok);
@@ -119,7 +123,7 @@ void main() {
 
     final first = cache.loadPage('warsh', 7);
     final second = cache.loadPage('warsh', 7);
-    await Future<void>.delayed(Duration.zero);
+    await bothRequestsReceived.future.timeout(const Duration(seconds: 3));
     expect(requestsReceived, 2);
 
     responseGate.complete();

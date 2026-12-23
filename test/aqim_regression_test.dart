@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -52,6 +54,50 @@ void main() {
       final second = AppState();
       await second.init();
       expect(second.todayStatus[Prayer.fajr], PrayerStatus.done);
+    });
+
+    test('onboarding completion persists across AppState recreation', () async {
+      SharedPreferences.setMockInitialValues({});
+      final first = AppState();
+      await first.init();
+
+      expect(first.onboardingComplete, isFalse);
+      await first.completeOnboarding();
+
+      expect(first.onboardingComplete, isTrue);
+      expect(
+        (await SharedPreferences.getInstance()).getBool('ob_complete'),
+        isTrue,
+      );
+
+      final restored = AppState();
+      await restored.init();
+      expect(restored.onboardingComplete, isTrue);
+    });
+
+    test('startup location refresh never requests permission implicitly', () {
+      final source = File('lib/services/location_service.dart')
+          .readAsStringSync();
+      final start = source.indexOf('static Future<Position?> getCurrentPosition()');
+      final end = source.indexOf('static Future<bool> openAppSettings()', start);
+
+      expect(start, greaterThanOrEqualTo(0));
+      expect(end, greaterThan(start));
+      final startupMethod = source.substring(start, end);
+      expect(startupMethod, isNot(contains('requestPermission()')));
+      expect(startupMethod, contains('getLastKnownPosition()'));
+
+      final explicitRequestStart =
+          source.indexOf('static Future<bool> requestLocationPermission()');
+      final explicitRequestEnd =
+          source.indexOf('static Future<bool> hasLocationPermission()',
+              explicitRequestStart);
+      expect(explicitRequestStart, greaterThanOrEqualTo(0));
+      expect(explicitRequestEnd, greaterThan(explicitRequestStart));
+      expect(
+        source.substring(explicitRequestStart, explicitRequestEnd),
+        contains('requestPermission()'),
+      );
     });
   });
 }

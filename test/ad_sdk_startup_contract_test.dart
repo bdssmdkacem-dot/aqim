@@ -9,8 +9,12 @@ void main() {
     final initialize =
         mainSource.indexOf('AdSdkInitializer.ensureInitialized()');
 
+    final consentRefresh =
+        mainSource.indexOf('AdConsentManager.instance.initialize()');
+
     expect(runApp, greaterThanOrEqualTo(0));
     expect(initialize, greaterThan(runApp));
+    expect(consentRefresh, greaterThan(runApp));
     expect(mainSource, contains('unawaited('));
     expect(
       mainSource,

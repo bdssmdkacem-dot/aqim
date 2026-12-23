@@ -30,15 +30,18 @@ Future<Directory> _temporaryRoot() async {
 void main() {
   late Directory root;
   late List<Uri> requests;
+  late List<http.Client> clients;
 
   MushafPageCache createCache(
     Future<http.Response> Function(http.Request request) handler,
   ) {
+    final client = MockClient((request) {
+      requests.add(request.url);
+      return handler(request);
+    });
+    clients.add(client);
     return MushafPageCache.forTesting(
-      client: MockClient((request) {
-        requests.add(request.url);
-        return handler(request);
-      }),
+      client: client,
       supportDirectoryProvider: () async => root,
     );
   }
@@ -46,9 +49,13 @@ void main() {
   setUp(() async {
     root = await _temporaryRoot();
     requests = [];
+    clients = [];
   });
 
   tearDown(() async {
+    for (final client in clients) {
+      client.close();
+    }
     if (await root.exists()) {
       await root.delete(recursive: true);
     }

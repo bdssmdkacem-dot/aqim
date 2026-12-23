@@ -17,7 +17,7 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Review Play Console DEX-obfuscation/Vitals after rollout
 
 ## Startup performance and ads
-- [ ] Verify first frame is rendered without awaiting Mobile Ads SDK initialization; confirm every banner/interstitial loader still awaits SDK readiness and UMP consent before issuing an ad request.
+- [ ] Verify first frame is rendered without awaiting Mobile Ads SDK initialization; start the per-launch UMP consent refresh immediately after the first frame in parallel with Ads SDK initialization, and confirm every banner/interstitial loader awaits both SDK readiness and UMP `canRequestAds` before issuing an ad request.
 - [ ] Compare cold-start time before/after on a repeatable profile; ensure no new ad appears earlier or more frequently and existing unit IDs/placements remain unchanged.
 
 ## Prayer and Adhan

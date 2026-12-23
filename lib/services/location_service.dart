@@ -39,14 +39,12 @@ class LocationService {
         return await Geolocator.getLastKnownPosition();
       }
 
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.deniedForever) {
-        return await Geolocator.getLastKnownPosition();
-      }
-      if (permission == LocationPermission.denied) {
+      // Background/startup refreshes must never open a system permission
+      // prompt. Permission requests are performed only from an explicit
+      // user action (requestLocationPermission).
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.whileInUse &&
+          permission != LocationPermission.always) {
         return await Geolocator.getLastKnownPosition();
       }
 

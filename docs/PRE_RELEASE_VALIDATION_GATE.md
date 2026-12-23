@@ -56,7 +56,7 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Verify notifications, alarm sound, battery restrictions, app restart, offline behavior, narrow-screen layout, and audio playback
 - [ ] Capture evidence: app/build version, Android version, timezone, notification permission state, and screenshots of the Quran page matrix; confirm no crash, ANR, duplicate Adhan, or data loss during the test cycle
 
-No PR is merged and no production rollout is started until these gates are reviewed and explicitly approved.
+No production rollout is started until all pre-release gates, including the deferred physical-device gate, are reviewed and explicitly approved. Merge into `main` may occur after all pre-merge gates are complete; physical-device acceptance remains mandatory after merge and before production rollout.
 
 
 ## Historical CI artifact — not the current release candidate
@@ -69,3 +69,21 @@ The successful artifact from commit `f32221160afade4bf25a066c074315e484c7252e` a
 - Exact head at this document revision: `791a637e4e3ca1f7be5e205af251e97b64afdc8f`.
 - Workflow: [51156411439](https://github.com/bdssmdkacem-dot/aqim/actions/runs/51156411439) (queued when recorded).
 - Do not begin final device acceptance using an artifact from an earlier commit. Download and record the APK/AAB only after this exact-head workflow succeeds; if the branch moves, use the new head's successful run.
+
+
+## Onboarding completion regression gate — 2026-12-23
+
+- [ ] Fresh install: complete onboarding with every optional permission denied; reach MainShell without waiting for location, network, notification scheduling, exact alarms, DND, or battery settings.
+- [ ] Fresh install: grant each permission individually and verify the user can continue without granting the others.
+- [ ] Disable internet and location services before first launch; verify onboarding still completes and the home screen remains usable with a clear unavailable-times state.
+- [ ] Reopen after force-stop and reboot; verify `ob_complete` persists and the app does not return to onboarding.
+- [ ] Verify local prayer history, qada balances, and preferences remain intact across permission changes and offline startup.
+- [ ] Verify failed battery-prompt bookkeeping cannot delay navigation; its persistence failure is logged and non-fatal.
+- [ ] Run the full Flutter test suite, analyzer, signed AAB/APK builds, and certificate checks on the exact current PR head.
+- [ ] Install the exact current-head APK on a physical Android device and retain screenshots/logcat evidence. (Deferred until after merge; mandatory before production rollout.)
+
+## Merge sequencing decision — 2026-12-23
+
+Physical-device testing is intentionally deferred until all remaining code, automated validation, release-artifact, signing, documentation, and policy-review stages are complete and the approved changes have been merged into `main`. This deferral does not waive the device test: it remains a mandatory post-merge release-acceptance gate before any production rollout. The pre-merge gate requires successful CI on the exact final PR head, passing automated tests/analyzer, verified AAB/APK build outputs and signing certificate, and completed code/policy review. Do not claim device validation before it is performed.
+
+The onboarding regression fix may be merged only after all pre-merge gates above are complete; physical-device acceptance is performed against the exact merged `main` release candidate and before production rollout.

@@ -148,25 +148,13 @@ class AppState extends ChangeNotifier {
       try {
         await NotificationService.instance.init();
         await NotificationService.instance.refreshPermissionStatus();
+
+        // Loading prayer times must never trigger a system permission prompt.
+        // Permission requests belong to an explicit user action in onboarding
+        // or Settings, not AppState.init() or a background refresh.
         if (!NotificationService.instance.notificationsPermissionGranted) {
-          final granted = await NotificationService.instance
-              .requestNotificationsPermission();
-          await NotificationService.instance.refreshPermissionStatus();
-          if (granted &&
-              NotificationService.instance.notificationsPermissionGranted) {
-            await NotificationService.instance.scheduleAllForToday(times,
-                beforeMinutes: beforeMinutes,
-                afterMinutes: afterMinutes,
-                adhanEnabled: adhanEnabled);
-            await NotificationService.instance
-                .scheduleWeeklySummary(_weeklySummaryText());
-            notificationIssue = null;
-            debugPrint(
-                'Notification permission granted and prayer notifications scheduled.');
-          } else {
-            notificationIssue =
-                'إشعارات أقم محظورة من إعدادات الهاتف. اسمح للتطبيق بإرسال الإشعارات ثم اضغط «إعادة المحاولة»."';
-          }
+          notificationIssue =
+              'إشعارات أقم غير مفعّلة. اسمح للتطبيق بإرسال الإشعارات من الإعدادات لتفعيل التنبيهات.';
         } else {
           await NotificationService.instance.scheduleAllForToday(times,
               beforeMinutes: beforeMinutes,
@@ -178,7 +166,7 @@ class AppState extends ChangeNotifier {
           notificationIssue = NotificationService
                   .instance.notificationsPermissionGranted
               ? null
-              : 'إشعارات أقم محظورة من إعدادات الهاتف. اسمح للتطبيق بإرسال الإشعارات ثم اضغط «إعادة المحاولة»."';
+              : 'إشعارات أقم غير مفعّلة. اسمح للتطبيق بإرسال الإشعارات من الإعدادات لتفعيل التنبيهات.';
           debugPrint(
               'Prayer notifications scheduled: ${NotificationService.instance.notificationsPermissionGranted}');
         }
@@ -259,7 +247,7 @@ class AppState extends ChangeNotifier {
     await _prefs.setBool('battery_prompt_shown', true);
   }
 
-  Future<void> init() async {
+  Future<void> init({bool loadPrayerTimesOnStartup = true}) async {
     _prefs = await SharedPreferences.getInstance();
     onboardingComplete = _prefs.getBool('ob_complete') ?? false;
     currentWeek = _prefs.getInt('week') ?? 1;
@@ -342,7 +330,9 @@ class AppState extends ChangeNotifier {
     ready = true;
     _startClock();
     notifyListeners();
-    unawaited(loadPrayerTimes());
+    if (loadPrayerTimesOnStartup) {
+      unawaited(loadPrayerTimes());
+    }
   }
 
   void _startClock() {
@@ -489,8 +479,13 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> completeOnboarding() async {
+    // Persist first. A failed local write must not leave the in-memory state
+    // claiming onboarding is complete while the next app launch shows it again.
+    final saved = await _prefs.setBool('ob_complete', true);
+    if (!saved) {
+      throw StateError('Could not persist onboarding completion.');
+    }
     onboardingComplete = true;
-    await _prefs.setBool('ob_complete', true);
     notifyListeners();
   }
 

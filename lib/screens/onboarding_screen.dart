@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -132,19 +134,31 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     if (_finishing) return;
     setState(() => _finishing = true);
 
-    // اطلب ما يمكن طلبه مباشرة، ثم اترك إعدادات الشركة المصنعة للمستخدم.
-    if (!_notificationsReady) await _requestNotifications();
-    if (!_locationReady) await _requestLocation(state);
-    if (!_exactAlarmReady) await _requestExactAlarm();
-    if (!_fullScreenRequested) await _requestFullScreen();
-
-    await state.loadPrayerTimes();
-    await state.completeOnboarding();
-    await state.markBatteryPromptShown();
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainShell()),
-    );
+    try {
+      // Permissions are optional and are requested explicitly on the previous
+      // page. Never block first entry on a system permission dialog, GPS fix,
+      // reverse-geocoding request, or notification scheduling.
+      // The only awaited operation here is the local onboarding flag.
+      // Battery-prompt bookkeeping is non-critical and must not delay entry.
+      await state.completeOnboarding();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const MainShell()),
+      );
+      unawaited(state.markBatteryPromptShown().catchError((error, stackTrace) {
+        debugPrint('Aqim battery prompt state save failed: $error');
+      }));
+    } catch (error, stackTrace) {
+      debugPrint('Aqim onboarding completion failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      setState(() => _finishing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تعذّر حفظ الإعدادات. حاول مرة أخرى.'),
+        ),
+      );
+    }
   }
 
   @override
@@ -304,7 +318,7 @@ class _WelcomePage extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'فعّل الأذونات المهمة مرة واحدة ليحسب أقم مواقيت الصلاة بدقة، ويوقظك بالأذان والتذكيرات حتى والهاتف مقفل.',
+                          'ابدأ باستخدام أقم الآن. يمكنك تفعيل الموقع والإشعارات لاحقًا لتحسين دقة المواقيت ووصول الأذان والتذكيرات.',
                           style:
                               Theme.of(context).textTheme.bodyMedium?.copyWith(
                                     color: Colors.white.withOpacity(.82),
@@ -457,7 +471,7 @@ class _PermissionPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'فعّل أقم بالكامل',
+            'إعداد الأذونات (اختياري)',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.w900,
@@ -472,7 +486,7 @@ class _PermissionPage extends StatelessWidget {
               border: Border.all(color: AppColors.gold.withOpacity(.22)),
             ),
             child: Text(
-              'لأفضل تجربة: اسمح بكل الأذونات التالية. الموقع يحدد مدينتك، والإشعارات والأذان يصلان في وقتهما، والتشغيل في الخلفية يمنع تأخر التنبيهات. لا نطلب موقعًا مستمرًا في الخلفية.',
+              'هذه الأذونات اختيارية ويمكنك المتابعة دون تفعيل أي منها. الموقع يساعد على تحديد مدينتك، والإشعارات والمنبّهات تساعد على وصول التنبيهات في وقتها. يمكنك تغيير اختياراتك لاحقًا من إعدادات الهاتف. لا نطلب موقعًا مستمرًا في الخلفية.',
               style: TextStyle(
                 color: Colors.white.withOpacity(.75),
                 height: 1.4,
@@ -551,7 +565,7 @@ class _PermissionPage extends StatelessWidget {
           ),
           const SizedBox(height: 7),
           Text(
-            'يمكن تغيير هذه الأذونات لاحقًا من إعدادات الهاتف أو إعدادات أقم.',
+            'يمكنك تخطي هذه الخطوة والمتابعة الآن، ثم تفعيل أي إذن تحتاجه لاحقًا من إعدادات الهاتف أو أقم.',
             style:
                 TextStyle(color: Colors.white.withOpacity(.42), fontSize: 10.5),
             textAlign: TextAlign.center,

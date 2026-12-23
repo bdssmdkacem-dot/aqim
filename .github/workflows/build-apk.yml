@@ -11,6 +11,7 @@ on:
       - feat/commercial-quality-hardening
       - feat/commercial-quality-hardening-rebased
       - feat/mushaf-svg-offline-pages-release
+      - fix/onboarding-completion-hang
   pull_request:
     branches:
       - main

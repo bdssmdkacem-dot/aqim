@@ -80,6 +80,10 @@ The successful artifact from commit `f32221160afade4bf25a066c074315e484c7252e` a
 - [ ] Verify local prayer history, qada balances, and preferences remain intact across permission changes and offline startup.
 - [ ] Verify failed battery-prompt bookkeeping cannot delay navigation; its persistence failure is logged and non-fatal.
 - [ ] Run the full Flutter test suite, analyzer, signed AAB/APK builds, and certificate checks on the exact current PR head.
-- [ ] Install the exact current-head APK on a physical Android device and retain screenshots/logcat evidence. CI success alone does not close this gate.
+- [ ] Install the exact current-head APK on a physical Android device and retain screenshots/logcat evidence.
 
-The onboarding regression fix remains unmerged until all automated checks and physical-device acceptance above are complete.
+## Merge sequencing decision — 2026-12-23
+
+Physical-device testing is intentionally deferred until all remaining code, automated validation, release-artifact, signing, documentation, and policy-review stages are complete and the approved changes have been merged into `main`. This deferral does not waive the device test: it remains a mandatory post-merge release-acceptance gate before any production rollout. The pre-merge gate requires successful CI on the exact final PR head, passing automated tests/analyzer, verified AAB/APK build outputs and signing certificate, and completed code/policy review. Do not claim device validation before it is performed.
+
+The onboarding regression fix may be merged only after all pre-merge gates above are complete; physical-device acceptance is performed against the exact merged `main` release candidate and before production rollout.

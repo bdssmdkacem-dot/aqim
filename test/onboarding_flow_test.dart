@@ -21,9 +21,8 @@ void main() {
   testWidgets('onboarding advances from welcome to permissions to preferences',
       (tester) async {
     final state = await createState();
-    addTearDown(state.dispose);
-
-    await tester.pumpWidget(
+    try {
+      await tester.pumpWidget(
       ChangeNotifierProvider<AppState>.value(
         value: state,
         child: const MaterialApp(home: OnboardingScreen()),
@@ -39,14 +38,17 @@ void main() {
     await tester.tap(find.text('التالي: تخصيص التذكيرات'));
     await tester.pump();
     expect(find.text('تخصيص أقم'), findsOneWidget);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      state.dispose();
+    }
   });
 
   testWidgets('finishing onboarding publishes completion immediately',
       (tester) async {
     final state = await createState();
-    addTearDown(state.dispose);
-
-    await tester.pumpWidget(
+    try {
+      await tester.pumpWidget(
       ChangeNotifierProvider<AppState>.value(
         value: state,
         child: const MaterialApp(home: OnboardingScreen()),
@@ -64,5 +66,9 @@ void main() {
     await tester.pump();
 
     expect(state.onboardingComplete, isTrue);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      state.dispose();
+    }
   });
 }

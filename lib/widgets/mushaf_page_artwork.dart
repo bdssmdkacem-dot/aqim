@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../services/mushaf_page_cache.dart';
+import '../theme/app_theme.dart';
 import '../utils/mushaf_view_box_fitter.dart';
 import '../utils/svg_polygon_parser.dart';
 
@@ -384,21 +385,45 @@ class _MushafPageArtworkState extends State<MushafPageArtwork> {
                               widget.onAyahLongPress?.call(hit.$1, hit.$2);
                             }
                           },
-                          child: SvgPicture.string(
-                            displaySvg,
-                            width: size.width,
-                            height: size.height,
-                            fit: BoxFit.contain,
-                            alignment: Alignment.center,
-                            placeholderBuilder: (_) => const Center(
-                              child: CircularProgressIndicator(
-                                color: Color(0xFF9B783E),
+                          // Quran.ws page SVGs contain transparent paper
+                          // areas and dark printed glyphs. The app scaffold is
+                          // deep emerald; rendering the transparent SVG directly
+                          // over it makes the actual Mushaf almost invisible.
+                          // Give the original artwork a warm, opaque paper
+                          // surface without tinting/recoloring any Quran glyph.
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.paper,
+                              border: Border.all(
+                                color: const Color(0xFFD7C99F),
+                                width: 0.8,
                               ),
+                              borderRadius: BorderRadius.circular(3),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x33000000),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
                             ),
-                            errorBuilder: (context, error, stackTrace) {
-                              debugPrint('Mushaf SVG render failed: $error');
-                              return _errorView();
-                            },
+                            clipBehavior: Clip.antiAlias,
+                            child: SvgPicture.string(
+                              displaySvg,
+                              width: size.width,
+                              height: size.height,
+                              fit: BoxFit.contain,
+                              alignment: Alignment.center,
+                              placeholderBuilder: (_) => const Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFF9B783E),
+                                ),
+                              ),
+                              errorBuilder: (context, error, stackTrace) {
+                                debugPrint('Mushaf SVG render failed: $error');
+                                return _errorView();
+                              },
+                            ),
                           ),
                         );
                       },

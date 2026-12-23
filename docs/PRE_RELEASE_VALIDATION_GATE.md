@@ -41,6 +41,7 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Confirm the Warsh data version matches the reviewed Quranpedia release and its provenance is recorded
 - [ ] Confirm qada records are not transmitted by the qada feature
 - [ ] Reconcile the privacy policy and Play Data safety form with actual location, ads, UMP, and network behavior
+- [ ] Run privacy disclosure contract tests ensuring AlAdhan, Nominatim, Overpass, saved-coordinate retention, and behavior after location-permission revocation are accurately described in Arabic, English, and French.
 
 ## Monetization and acquisition
 

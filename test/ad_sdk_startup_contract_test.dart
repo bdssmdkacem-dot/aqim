@@ -6,31 +6,45 @@ void main() {
   test('first frame does not wait for Mobile Ads SDK initialization', () {
     final mainSource = File('lib/main.dart').readAsStringSync();
     final runApp = mainSource.indexOf('runApp(const AqimApp())');
-    final initialize = mainSource.indexOf('AdSdkInitializer.ensureInitialized()');
+    final initialize =
+        mainSource.indexOf('AdSdkInitializer.ensureInitialized()');
 
     expect(runApp, greaterThanOrEqualTo(0));
     expect(initialize, greaterThan(runApp));
     expect(mainSource, contains('unawaited('));
-    expect(mainSource, isNot(contains('await MobileAds.instance.initialize()')));
+    expect(
+      mainSource,
+      isNot(contains('await MobileAds.instance.initialize()')),
+    );
   });
 
   test('all ad formats await SDK readiness before requesting ads', () {
     final initializer =
         File('lib/ads/ad_sdk_initializer.dart').readAsStringSync();
-    final banner =
-        File('lib/ads/banner_ad_manager.dart').readAsStringSync();
+    final banner = File('lib/ads/banner_ad_manager.dart').readAsStringSync();
     final interstitial =
         File('lib/ads/app_interstitial_ad.dart').readAsStringSync();
+
     final bannerStart = banner.indexOf('Future<BannerAd?> _loadInternal(');
-    final bannerConsent =
-        banner.indexOf('AdConsentManager.instance.canRequestAdsNow()', bannerStart);
-    final bannerSdk = banner.indexOf('AdSdkInitializer.ensureInitialized()', bannerStart);
+    final bannerConsent = banner.indexOf(
+      'AdConsentManager.instance.canRequestAdsNow()',
+      bannerStart,
+    );
+    final bannerSdk = banner.indexOf(
+      'AdSdkInitializer.ensureInitialized()',
+      bannerStart,
+    );
+
     final interstitialStart =
         interstitial.indexOf('static Future<void> _prepareAndLoad(');
-    final interstitialSdk =
-        interstitial.indexOf('AdSdkInitializer.ensureInitialized()', interstitialStart);
-    final interstitialConsent =
-        interstitial.indexOf('AdConsentManager.instance.canRequestAdsNow()', interstitialStart);
+    final interstitialSdk = interstitial.indexOf(
+      'AdSdkInitializer.ensureInitialized()',
+      interstitialStart,
+    );
+    final interstitialConsent = interstitial.indexOf(
+      'AdConsentManager.instance.canRequestAdsNow()',
+      interstitialStart,
+    );
 
     expect(initializer, contains('MobileAds.instance.initialize()'));
     expect(initializer, contains('_initialization ??= _initialize()'));

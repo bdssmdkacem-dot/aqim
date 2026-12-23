@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - test/mushaf-page-cache-resilience
       - master
       - feat/quran-text-warsh
       - feat/quran-visual-identity

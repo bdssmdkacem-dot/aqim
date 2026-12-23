@@ -136,12 +136,16 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       // Permissions are optional and are requested explicitly on the previous
       // page. Never block first entry on a system permission dialog, GPS fix,
       // reverse-geocoding request, or notification scheduling.
+      // The only awaited operation here is the local onboarding flag.
+      // Battery-prompt bookkeeping is non-critical and must not delay entry.
       await state.completeOnboarding();
-      await state.markBatteryPromptShown();
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const MainShell()),
       );
+      unawaited(state.markBatteryPromptShown().catchError((error, stackTrace) {
+        debugPrint('Aqim battery prompt state save failed: $error');
+      }));
     } catch (error, stackTrace) {
       debugPrint('Aqim onboarding completion failed: $error');
       debugPrintStack(stackTrace: stackTrace);

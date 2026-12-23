@@ -6,7 +6,7 @@
 
 The app stores the following in Android app preferences or app-private storage:
 
-- Saved prayer location and prayer/notification preferences.
+- Saved prayer location and prayer/notification preferences. The last known latitude/longitude are retained locally and may continue to be used for AlAdhan prayer-time requests, Nominatim reverse geocoding, and Overpass nearby-mosque requests after location permission is revoked, until app data is cleared or Aqim is uninstalled.
 - Daily prayer status, missed-prayer tally, and an optional reason selected by the user.
 - Qada balance by prayer, qada completion events, daily target, and reminder settings.
 - Quran reading position/riwaya, adhkar progress, and other habit preferences.
@@ -34,7 +34,7 @@ Do not describe local-only qada records as transmitted to these services unless 
 The release manifest declares Internet, fine/coarse location, exact alarms, full-screen intent, notifications, boot completed, battery-optimization exemption request, notification-policy access, wake lock, foreground media playback, and advertising ID permissions.
 
 For each permission, document the user-facing feature and test the actual runtime request. In particular:
-- Location permission must remain optional, with a clear fallback or explanation.
+- Location permission must remain optional, with a clear fallback or explanation. Revocation prevents new device-location reads but does not automatically erase the last saved coordinates; disclose this clearly and verify it against the final runtime behavior.
 - POST_NOTIFICATIONS denial must not crash the app or falsely claim reminders are active.
 - Exact-alarm and full-screen-intent access must be requested only for the existing alarm behavior that needs them; optional qada habit reminders use inexact scheduling.
 - The battery optimization prompt must remain optional and explain why it is shown.

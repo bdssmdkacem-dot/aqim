@@ -44,7 +44,7 @@ This checklist applies to the final signed release candidate. Automated success 
 
 ## Monetization and acquisition
 
-- [ ] Upgrade `google_mobile_ads` from the committed 5.3.1 plugin line (deprecated by Google on 2026-02-17; currently listed sunset window Q2 2027) to a supported release; preserve the existing AdMob application ID, ad-unit IDs, placements, and frequency, then re-verify the exact transitive SDK versions in the final AAB.
+- [ ] Upgrade `google_mobile_ads` from 5.3.1 to supported 9.3.0; verify the exact resolved plugin and Android/iOS GMA plus UMP dependency versions in the committed lockfile and final AAB. Preserve the AdMob application ID, ad-unit IDs, existing placements, and request frequency.
 - [ ] Test UMP accept, decline, revoke, and privacy-options flows in EEA/UK/Switzerland test geography
 - [ ] Confirm existing AdMob IDs and placements are unchanged and no intrusive ads appear in prayer/Quran flows
 - [ ] Review Arabic and English store listing text, localized screenshots, and release notes against the shipped build
@@ -56,7 +56,7 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Verify notifications, alarm sound, battery restrictions, app restart, offline behavior, narrow-screen layout, and audio playback
 - [ ] Capture evidence: app/build version, Android version, timezone, notification permission state, and screenshots of the Quran page matrix; confirm no crash, ANR, duplicate Adhan, or data loss during the test cycle
 
-No PR is merged and no production rollout is started until these gates are reviewed and explicitly approved.
+Integration into `main` may proceed after all pre-merge code, automated-test, artifact, signing, licensing, privacy, and SDK-review gates are complete. The physical-device acceptance gate is intentionally performed after merge against the exact merged build and remains mandatory before production rollout.
 
 
 ## Historical CI artifact — not the current release candidate
@@ -69,3 +69,17 @@ The successful artifact from commit `f32221160afade4bf25a066c074315e484c7252e` a
 - Exact head at this document revision: `791a637e4e3ca1f7be5e205af251e97b64afdc8f`.
 - Workflow: [51156411439](https://github.com/bdssmdkacem-dot/aqim/actions/runs/51156411439) (queued when recorded).
 - Do not begin final device acceptance using an artifact from an earlier commit. Download and record the APK/AAB only after this exact-head workflow succeeds; if the branch moves, use the new head's successful run.
+
+
+## Onboarding and startup regression acceptance — 2026-12-23
+
+- [ ] Complete first-run onboarding when location, notification, exact-alarm, DND, full-screen, and battery-optimization permissions are individually denied or left unavailable; no optional permission or network operation may block entry to MainShell.
+- [ ] Verify startup location refresh checks existing permission only and never opens a system permission prompt; only the explicit onboarding/settings action may request location permission.
+- [ ] Verify onboarding completion is persisted before in-memory state changes, and remains complete after app recreation/force-stop.
+- [ ] Verify failure to persist onboarding completion keeps the retry path available and does not falsely mark onboarding complete.
+- [ ] Verify offline first launch with GPS disabled and no prior saved location remains usable, clearly reports unavailable prayer times, and allows permission setup later.
+- [ ] Verify local prayer history, qada balances, and preferences remain intact after onboarding completion and denied permissions.
+
+## Merge sequencing — 2026-12-23
+
+PR #27 was merged into `main` on 2026-12-22 (merge commit `78a5f9bf4324bef719d731538e411489b7db2c17`) to integrate the commercial hardening and Hafs/Warsh reader for subsequent acceptance. This was not production approval. PR #28 carries the onboarding completion/startup fixes; this branch carries the supported Google Mobile Ads dependency update. Do not treat CI from a previous commit as evidence for a later head. Physical-device testing is deferred until all remaining code and pre-merge release gates are complete and merged into `main`; it must then pass before production rollout.

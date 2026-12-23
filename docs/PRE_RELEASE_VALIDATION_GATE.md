@@ -56,7 +56,7 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Verify notifications, alarm sound, battery restrictions, app restart, offline behavior, narrow-screen layout, and audio playback
 - [ ] Capture evidence: app/build version, Android version, timezone, notification permission state, and screenshots of the Quran page matrix; confirm no crash, ANR, duplicate Adhan, or data loss during the test cycle
 
-No PR is merged and no production rollout is started until these gates are reviewed and explicitly approved.
+No production rollout is started until all pre-release gates, including the deferred physical-device gate, are reviewed and explicitly approved. Merge into `main` may occur after all pre-merge gates are complete; physical-device acceptance remains mandatory after merge and before production rollout.
 
 
 ## Historical CI artifact — not the current release candidate
@@ -80,7 +80,7 @@ The successful artifact from commit `f32221160afade4bf25a066c074315e484c7252e` a
 - [ ] Verify local prayer history, qada balances, and preferences remain intact across permission changes and offline startup.
 - [ ] Verify failed battery-prompt bookkeeping cannot delay navigation; its persistence failure is logged and non-fatal.
 - [ ] Run the full Flutter test suite, analyzer, signed AAB/APK builds, and certificate checks on the exact current PR head.
-- [ ] Install the exact current-head APK on a physical Android device and retain screenshots/logcat evidence.
+- [ ] Install the exact current-head APK on a physical Android device and retain screenshots/logcat evidence. (Deferred until after merge; mandatory before production rollout.)
 
 ## Merge sequencing decision — 2026-12-23
 

@@ -6,7 +6,6 @@ import '../services/location_service.dart';
 import '../services/notification_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
-import 'main_shell.dart';
 
 const _beforeOptions = [5, 10, 15, 20, 30];
 const _afterOptions = [10, 15, 20, 30, 45];
@@ -20,7 +19,6 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen>
     with WidgetsBindingObserver {
-  final _controller = PageController();
   int _page = 0;
   bool _locationReady = false;
   bool _notificationsReady = false;
@@ -40,7 +38,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _controller.dispose();
     super.dispose();
   }
 
@@ -73,10 +70,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 
   void _next() {
-    _controller.nextPage(
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-    );
+    if (!mounted || _page >= 2) return;
+    // Direct state transition: do not depend on PageController animation or
+    // scroll-position attachment to move past an optional-permissions step.
+    setState(() => _page += 1);
   }
 
   Future<void> _requestLocation(AppState state) async {
@@ -132,25 +129,15 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     if (_finishing) return;
     setState(() => _finishing = true);
 
-    // Permission requests and network/location refreshes must never be part
-    // of the final onboarding action. Android special-access screens can
-    // remain open or fail to return on some OEM builds. All permissions are
-    // optional and can be enabled later from the app settings.
+    // AppState changes onboardingComplete and notifies the root gate before
+    // persisting the flag. The root gate then replaces onboarding with the
+    // real MainShell; no second Navigator route is pushed from this screen.
     try {
       await state.completeOnboarding().timeout(const Duration(seconds: 3));
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainShell()),
-      );
     } catch (error) {
-      if (!mounted) return;
-      setState(() => _finishing = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تعذّر حفظ الإعدادات. حاول مرة أخرى.'),
-        ),
-      );
-      debugPrint('Onboarding completion failed: $error');
+      // Navigation has already happened. Keep the in-memory session usable
+      // even if Android's preference write is slow or temporarily unavailable.
+      debugPrint('Onboarding preference persistence: $error');
     }
   }
 
@@ -194,13 +181,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               ),
             ),
             Expanded(
-              child: PageView(
-                controller: _controller,
-                physics: const NeverScrollableScrollPhysics(),
-                onPageChanged: (i) => setState(() => _page = i),
-                children: [
-                  _WelcomePage(onNext: _next),
-                  _PermissionPage(
+              child: switch (_page) {
+                0 => _WelcomePage(onNext: _next),
+                1 => _PermissionPage(
                     state: state,
                     locationReady: _locationReady,
                     notificationsReady: _notificationsReady,
@@ -216,13 +199,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     onBackground: _requestBackground,
                     onNext: _next,
                   ),
-                  _PreferencesPage(
+                _ => _PreferencesPage(
                     state: state,
                     finishing: _finishing,
                     onFinish: () => _finish(state),
                   ),
-                ],
-              ),
+              },
             ),
           ],
         ),

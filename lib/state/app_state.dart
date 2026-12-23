@@ -488,10 +488,13 @@ class AppState extends ChangeNotifier {
         missTally.entries.map((e) => '${e.key.name}:${e.value}').toList());
   }
 
-  Future<void> completeOnboarding() async {
+  Future<void> completeOnboarding() {
+    // Publish completion immediately so the root gate can enter MainShell.
+    // Persistence is still awaited by the caller, but it can never hold the
+    // navigation transition hostage.
     onboardingComplete = true;
-    await _prefs.setBool('ob_complete', true);
     notifyListeners();
+    return _prefs.setBool('ob_complete', true);
   }
 
   void _persistDailyHistory() {

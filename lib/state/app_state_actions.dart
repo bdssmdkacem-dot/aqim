@@ -10,9 +10,9 @@ import 'app_state.dart';
 extension AppStateActions on AppState {
   Future<void> completeOnboarding() async {
     onboardingComplete = true;
+    notifyAppStateChanged();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('ob_complete', true);
-    notifyAppStateChanged();
   }
 
   Future<void> markDone(Prayer prayer) async {

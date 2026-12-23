@@ -15,6 +15,7 @@ void main() {
     expect(runApp, greaterThanOrEqualTo(0));
     expect(initialize, greaterThan(runApp));
     expect(consentRefresh, greaterThan(runApp));
+    expect(consentRefresh, lessThan(initialize));
     expect(mainSource, contains('unawaited('));
     expect(
       mainSource,

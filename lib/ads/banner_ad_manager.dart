@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import 'ad_sdk_initializer.dart';
 import 'ad_ids.dart';
 import 'ad_consent_manager.dart';
 
@@ -42,6 +43,9 @@ class BannerAdManager {
     required BuildContext context,
     required String placement,
   }) async {
+    final sdkReady = await AdSdkInitializer.ensureInitialized();
+    if (!sdkReady || !context.mounted) return null;
+
     final canRequestAds =
         await AdConsentManager.instance.canRequestAdsNow();
     if (!canRequestAds || !context.mounted) return null;

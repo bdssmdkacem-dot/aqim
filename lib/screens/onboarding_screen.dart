@@ -132,19 +132,27 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     if (_finishing) return;
     setState(() => _finishing = true);
 
-    // اطلب ما يمكن طلبه مباشرة، ثم اترك إعدادات الشركة المصنعة للمستخدم.
-    if (!_notificationsReady) await _requestNotifications();
-    if (!_locationReady) await _requestLocation(state);
-    if (!_exactAlarmReady) await _requestExactAlarm();
-    if (!_fullScreenRequested) await _requestFullScreen();
-
-    await state.loadPrayerTimes();
-    await state.completeOnboarding();
-    await state.markBatteryPromptShown();
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainShell()),
-    );
+    try {
+      // Permissions are optional and are requested explicitly on the previous
+      // page. Never block first entry on a system permission dialog, GPS fix,
+      // reverse-geocoding request, or notification scheduling.
+      await state.completeOnboarding();
+      await state.markBatteryPromptShown();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const MainShell()),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Aqim onboarding completion failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      setState(() => _finishing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تعذّر حفظ الإعدادات. حاول مرة أخرى.'),
+        ),
+      );
+    }
   }
 
   @override

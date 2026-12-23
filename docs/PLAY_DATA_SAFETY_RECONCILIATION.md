@@ -43,17 +43,27 @@ For each permission, document the user-facing feature and test the actual runtim
 
 ## 4. Google Mobile Ads / UMP package inventory
 
-The committed lockfile currently resolves the Flutter plugin to `google_mobile_ads 5.3.1`. The official Google Flutter plugin changelog records that the 5.3.0 line uses Android Google Mobile Ads SDK 23.6.0 and Android UMP SDK 3.1.0; 5.3.1 is a patch release after that dependency update. Confirm the exact transitive versions again from the final AAB before completing the declaration.
+The current release candidate upgrades the Flutter plugin from `google_mobile_ads 5.3.1` to `9.3.0`. The release CI resolves and retains `pubspec.lock`; use that exact file and inspect the final signed AAB before completing Play Console declarations.
 
-Google's current Flutter SDK lifecycle table marks plugin versions 5.0.0–5.3.1 as **deprecated** (deprecation date: 2026-02-17; current listed sunset window: Q2 2027). They may still serve ads while deprecated, but technical support is no longer available. This is a release-maintenance blocker: upgrade to a currently supported plugin line, then re-run the full release build, signature verification, UMP tests, and ad-placement regression checks. Preserve the existing AdMob application ID, ad-unit IDs, placements, and frequency; do not treat this as authorization to add or move ads.
+The official 9.3.0 changelog records these platform SDK dependencies:
+- Android Google Mobile Ads SDK: `25.5.0`.
+- Android Google Mobile Ads Next-Gen SDK: `1.7.0`.
+- Android UMP SDK: `4.0.0`.
+- iOS Google Mobile Ads SDK: `13.13.0`.
+- iOS UMP SDK: `3.1.0`.
+
+The Android dependency upgrade also requires a compatible Kotlin compiler. The 25.5.0 Android Ads artifact contains Kotlin metadata `2.3.0`; the previous project Kotlin Gradle Plugin `2.1.0` failed during `:app:compileReleaseKotlin`. The candidate updates `org.jetbrains.kotlin.android` to `2.3.21`, which is compatible with the repository's existing Gradle `8.11.1` and Android Gradle Plugin `8.9.1` according to the Kotlin compatibility table. Preserve the existing Android Gradle Plugin and Gradle wrapper unless the exact-head CI demonstrates a further compatibility requirement.
+
+Google's current Flutter SDK lifecycle table marks plugin versions 5.0.0–5.3.1 as deprecated (deprecation date: 2026-02-17; current listed sunset window: Q2 2027). The 9.x line is supported. This upgrade is a release-maintenance requirement, not authorization to change advertising placement or frequency.
+
+The Google Mobile Ads disclosure identifies data practices that must be mapped to Play Console's data types and purposes for the exact SDK, including IP address, app interactions, diagnostics, and device/account identifiers. Confirm the current disclosure against the exact version and enabled features; do not copy this checklist blindly. The privacy policy must describe the same observable practices.
 
 Official references:
 - Google Flutter plugin lifecycle: https://developers.google.com/ad-manager/mobile-ads-sdk/flutter/deprecation
 - Google Mobile Ads plugin changelog: https://github.com/googleads/googleads-mobile-flutter/blob/main/packages/google_mobile_ads/CHANGELOG.md
 - Google Play data disclosure for Mobile Ads SDK: https://developers.google.com/admob/android/privacy/play-data-disclosure
 - UMP Flutter setup and test geography: https://developers.google.com/admob/flutter/privacy
-
-The current Google Mobile Ads disclosure describes automatic collection/sharing by the latest legacy SDK of IP address, user product interactions, diagnostic information, and device/account identifiers. Map these to the applicable Play Console data types and purposes for the exact SDK version and enabled features; do not copy the checklist blindly. The privacy policy must describe the same observable practices.
+- Kotlin/Gradle/AGP compatibility: https://kotlinlang.org/docs/gradle-configure-project.html
 
 ## 5. Quran page CDN disclosure
 

@@ -61,7 +61,7 @@ void main() {
       final first = AppState();
       final restored = AppState();
       try {
-        await first.init();
+        await first.init(loadPrayerTimesOnStartup: false);
 
         expect(first.onboardingComplete, isFalse);
         await first.completeOnboarding();

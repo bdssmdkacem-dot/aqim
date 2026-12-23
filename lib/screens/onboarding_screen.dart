@@ -138,7 +138,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     // optional and can be enabled later from the app settings.
     try {
       await state.completeOnboarding().timeout(const Duration(seconds: 3));
-      await state.markBatteryPromptShown().timeout(const Duration(seconds: 3));
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const MainShell()),

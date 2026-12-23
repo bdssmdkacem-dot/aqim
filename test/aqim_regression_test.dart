@@ -45,7 +45,7 @@ void main() {
     test('completed prayer survives AppState persistence and reload', () async {
       SharedPreferences.setMockInitialValues({});
       final first = AppState();
-      await first.init();
+      await first.init(loadPrayerTimesOnStartup: false);
 
       expect(first.todayStatus[Prayer.fajr], PrayerStatus.pending);
       await first.markDone(Prayer.fajr);
@@ -72,7 +72,7 @@ void main() {
           isTrue,
         );
 
-        await restored.init();
+        await restored.init(loadPrayerTimesOnStartup: false);
         expect(restored.onboardingComplete, isTrue);
       } finally {
         // AppState.init starts a clock timer and a best-effort prayer refresh.

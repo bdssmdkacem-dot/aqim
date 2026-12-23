@@ -477,8 +477,13 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> completeOnboarding() async {
+    // Persist first. A failed local write must not leave the in-memory state
+    // claiming onboarding is complete while the next app launch shows it again.
+    final saved = await _prefs.setBool('ob_complete', true);
+    if (!saved) {
+      throw StateError('Could not persist onboarding completion.');
+    }
     onboardingComplete = true;
-    await _prefs.setBool('ob_complete', true);
     notifyListeners();
   }
 

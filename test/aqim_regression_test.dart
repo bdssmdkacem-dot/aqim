@@ -59,20 +59,26 @@ void main() {
     test('onboarding completion persists across AppState recreation', () async {
       SharedPreferences.setMockInitialValues({});
       final first = AppState();
-      await first.init();
-
-      expect(first.onboardingComplete, isFalse);
-      await first.completeOnboarding();
-
-      expect(first.onboardingComplete, isTrue);
-      expect(
-        (await SharedPreferences.getInstance()).getBool('ob_complete'),
-        isTrue,
-      );
-
       final restored = AppState();
-      await restored.init();
-      expect(restored.onboardingComplete, isTrue);
+      try {
+        await first.init();
+
+        expect(first.onboardingComplete, isFalse);
+        await first.completeOnboarding();
+
+        expect(first.onboardingComplete, isTrue);
+        expect(
+          (await SharedPreferences.getInstance()).getBool('ob_complete'),
+          isTrue,
+        );
+
+        await restored.init();
+        expect(restored.onboardingComplete, isTrue);
+      } finally {
+        // AppState.init starts a clock timer and a best-effort prayer refresh.
+        first.dispose();
+        restored.dispose();
+      }
     });
 
     test('startup location refresh never requests permission implicitly', () {

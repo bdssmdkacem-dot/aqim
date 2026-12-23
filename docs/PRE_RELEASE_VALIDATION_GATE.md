@@ -69,3 +69,17 @@ The successful artifact from commit `f32221160afade4bf25a066c074315e484c7252e` a
 - Exact head at this document revision: `791a637e4e3ca1f7be5e205af251e97b64afdc8f`.
 - Workflow: [51156411439](https://github.com/bdssmdkacem-dot/aqim/actions/runs/51156411439) (queued when recorded).
 - Do not begin final device acceptance using an artifact from an earlier commit. Download and record the APK/AAB only after this exact-head workflow succeeds; if the branch moves, use the new head's successful run.
+
+
+## Onboarding completion regression gate — 2026-12-23
+
+- [ ] Fresh install: complete onboarding with every optional permission denied; reach MainShell without waiting for location, network, notification scheduling, exact alarms, DND, or battery settings.
+- [ ] Fresh install: grant each permission individually and verify the user can continue without granting the others.
+- [ ] Disable internet and location services before first launch; verify onboarding still completes and the home screen remains usable with a clear unavailable-times state.
+- [ ] Reopen after force-stop and reboot; verify `ob_complete` persists and the app does not return to onboarding.
+- [ ] Verify local prayer history, qada balances, and preferences remain intact across permission changes and offline startup.
+- [ ] Verify failed battery-prompt bookkeeping cannot delay navigation; its persistence failure is logged and non-fatal.
+- [ ] Run the full Flutter test suite, analyzer, signed AAB/APK builds, and certificate checks on the exact current PR head.
+- [ ] Install the exact current-head APK on a physical Android device and retain screenshots/logcat evidence. CI success alone does not close this gate.
+
+The onboarding regression fix remains unmerged until all automated checks and physical-device acceptance above are complete.

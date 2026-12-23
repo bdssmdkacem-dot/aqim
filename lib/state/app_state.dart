@@ -247,7 +247,7 @@ class AppState extends ChangeNotifier {
     await _prefs.setBool('battery_prompt_shown', true);
   }
 
-  Future<void> init() async {
+  Future<void> init({bool loadPrayerTimesOnStartup = true}) async {
     _prefs = await SharedPreferences.getInstance();
     onboardingComplete = _prefs.getBool('ob_complete') ?? false;
     currentWeek = _prefs.getInt('week') ?? 1;
@@ -330,7 +330,9 @@ class AppState extends ChangeNotifier {
     ready = true;
     _startClock();
     notifyListeners();
-    unawaited(loadPrayerTimes());
+    if (loadPrayerTimesOnStartup) {
+      unawaited(loadPrayerTimes());
+    }
   }
 
   void _startClock() {

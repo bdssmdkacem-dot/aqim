@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -73,20 +73,6 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
-
-      - name: Pin resolved dependency lock on the Ads upgrade branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/chore/google-mobile-ads-9.3'
-        run: |
-          set -euo pipefail
-          if ! git diff --quiet -- pubspec.lock; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add pubspec.lock
-            git commit -m "chore(deps): pin Google Mobile Ads 9.3 resolution"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          else
-            echo "pubspec.lock is already pinned; no follow-up commit needed."
-          fi
 
       - name: Verify supported Google Mobile Ads plugin resolution
         run: |

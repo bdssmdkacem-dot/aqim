@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - chore/google-mobile-ads-9.3
       - master
       - feat/quran-text-warsh
       - feat/quran-visual-identity
@@ -72,6 +73,10 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Verify supported Google Mobile Ads plugin resolution
+        run: |
+          grep -A8 '^  google_mobile_ads:' pubspec.lock | grep -F 'version: "9.3.0"'
 
       - name: Prepare release compile fixes
         run: python3 scripts/prepare_release_compile_fixes.py
@@ -243,3 +248,4 @@ jobs:
           path: |
             build/app/outputs/bundle/release/app-release.aab
             build/app/outputs/flutter-apk/app-release.apk
+            pubspec.lock

@@ -44,7 +44,7 @@ This checklist applies to the final signed release candidate. Automated success 
 
 ## Monetization and acquisition
 
-- [ ] Upgrade `google_mobile_ads` from 5.3.1 to supported 9.3.0; verify the exact resolved plugin and Android/iOS GMA plus UMP dependency versions in the committed lockfile and final AAB. Preserve the AdMob application ID, ad-unit IDs, existing placements, and request frequency.
+- [ ] Upgrade `google_mobile_ads` from 5.3.1 to supported 9.3.0 and Android Kotlin Gradle Plugin from 2.1.0 to 2.3.21 (required by GMA Android SDK 25.5.0 Kotlin metadata); verify the exact resolved plugin and Android/iOS GMA plus UMP dependency versions in the committed lockfile and final AAB. Preserve the AdMob application ID, ad-unit IDs, existing placements, and request frequency.
 - [ ] Test UMP accept, decline, revoke, and privacy-options flows in EEA/UK/Switzerland test geography
 - [ ] Confirm existing AdMob IDs and placements are unchanged and no intrusive ads appear in prayer/Quran flows
 - [ ] Review Arabic and English store listing text, localized screenshots, and release notes against the shipped build

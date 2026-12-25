@@ -93,7 +93,7 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Returning from Android permission screens may have granted access.
       // Rebuild the schedule instead of only repainting the status indicator.
-      if (mounted) context.read<AppState>().loadPrayerTimes();
+      if (mounted) context.read<AppState>().recoverNotificationsAfterSettings();
     });
   }
 

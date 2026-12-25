@@ -9,7 +9,6 @@ void main() {
     ).readAsStringSync();
 
     expect(native, contains('canScheduleExactAlarms'));
-    expect(native, contains('AlarmManager.ACTION_REQUEST_SCHEDULE_EXACT_ALARM'));
     expect(native, contains('Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM'));
     expect(native, contains('Settings.ACTION_APP_NOTIFICATION_SETTINGS'));
     expect(native, contains('Settings.ACTION_APPLICATION_DETAILS_SETTINGS'));

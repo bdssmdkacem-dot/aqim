@@ -43,6 +43,67 @@ class MainActivity : FlutterActivity() {
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, prePrayerAlarmChannel).setMethodCallHandler { call, result ->
             when (call.method) {
+                "canScheduleExactAlarms" -> {
+                    val allowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() ?: false
+                    } else true
+                    result.success(allowed)
+                }
+                "requestExactAlarmPermission" -> {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                        (getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true)) {
+                        result.success(true)
+                    } else {
+                        try {
+                            startActivity(
+                                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                    data = Uri.parse("package:$packageName")
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                            )
+                            result.success(true)
+                        } catch (_: Exception) {
+                            try {
+                                startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                        data = Uri.parse("package:$packageName")
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    }
+                                )
+                                result.success(true)
+                            } catch (_: Exception) {
+                                result.success(false)
+                            }
+                        }
+                    }
+                }
+                "openAppNotificationSettings" -> {
+                    try {
+                        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                            }
+                        } else {
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.parse("package:$packageName")
+                            }
+                        }
+                        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(true)
+                    } catch (_: Exception) {
+                        try {
+                            startActivity(
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                    data = Uri.parse("package:$packageName")
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                            )
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+                }
                 "canUseFullScreenIntent" -> {
                     val allowed = if (Build.VERSION.SDK_INT >= 34) {
                         getSystemService(NotificationManager::class.java)

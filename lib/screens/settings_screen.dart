@@ -91,7 +91,9 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
     _refreshExactAlarmAccess();
     _refreshFullScreenIntentAccess();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<AppState>().refreshNotificationStatus();
+      // Returning from Android permission screens may have granted access.
+      // Rebuild the schedule instead of only repainting the status indicator.
+      if (mounted) context.read<AppState>().recoverNotificationsAfterSettings();
     });
   }
 
@@ -108,7 +110,9 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
       _checkBattery();
       _refreshExactAlarmAccess();
       _refreshFullScreenIntentAccess();
-      if (mounted) context.read<AppState>().refreshNotificationStatus();
+      // Recheck grants and rebuild the alarm schedule after the user returns
+      // from Android settings. Do not request permission again if it remains denied.
+      if (mounted) context.read<AppState>().recoverNotificationsAfterSettings();
     }
   }
 
@@ -169,15 +173,15 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
     if (_requestingExactAlarmAccess) return;
     setState(() => _requestingExactAlarmAccess = true);
     try {
-      await NotificationService.instance.requestExactAlarmPermission();
-      await _refreshExactAlarmAccess();
-      if (_exactAlarmAccess && mounted) {
-        await context.read<AppState>().loadPrayerTimes();
-      } else if (mounted) {
+      final opened =
+          await NotificationService.instance.requestExactAlarmPermission();
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'لم يتم تفعيل الإذن. ستبقى التنبيهات متاحة، وقد يسمح Android بتأخيرها.',
+              opened
+                  ? 'فعّل «السماح بالمنبهات الدقيقة» في صفحة Android ثم ارجع إلى أقم.'
+                  : 'تعذّر فتح صفحة الإذن. ستبقى التنبيهات متاحة وقد تتأخر.',
             ),
           ),
         );
@@ -307,7 +311,20 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
             child: ListView(
                 padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
                 children: [
-              _StatusCard(state: state),
+              _StatusCard(
+                state: state,
+                onOpenNotificationSettings: () async {
+                  final opened = await NotificationService.instance
+                      .openAppNotificationSettings();
+                  if (!opened && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('تعذّر فتح إعدادات إشعارات أقم.'),
+                      ),
+                    );
+                  }
+                },
+              ),
               if (!_fullScreenIntentAccess) ...[
                 const SizedBox(height: 10),
                 Card(
@@ -696,7 +713,11 @@ class _SectionTitle extends StatelessWidget {
 
 class _StatusCard extends StatelessWidget {
   final AppState state;
-  const _StatusCard({required this.state});
+  final VoidCallback onOpenNotificationSettings;
+  const _StatusCard({
+    required this.state,
+    required this.onOpenNotificationSettings,
+  });
   @override
   Widget build(BuildContext context) {
     final active = state.notificationsActive;
@@ -732,10 +753,17 @@ class _StatusCard extends StatelessWidget {
                             : 'الموقع: ${state.cityName}',
                         style: const TextStyle(fontSize: 12))
                   ])),
+              if (!active)
+                IconButton(
+                  tooltip: 'إعدادات إشعارات أقم',
+                  onPressed: onOpenNotificationSettings,
+                  icon: const Icon(Icons.settings_rounded),
+                ),
               IconButton(
-                  tooltip: 'تحديث',
-                  onPressed: state.loadPrayerTimes,
-                  icon: const Icon(Icons.refresh_rounded))
+                tooltip: 'إعادة المحاولة',
+                onPressed: state.loadPrayerTimes,
+                icon: const Icon(Icons.refresh_rounded),
+              ),
             ])));
   }
 }

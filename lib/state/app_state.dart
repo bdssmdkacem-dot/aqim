@@ -210,6 +210,46 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Called when the app returns from Android's app/permission settings.
+  /// Do not trigger another runtime permission dialog here: if permission was
+  /// granted, rebuild today's and tomorrow's schedules; otherwise explain
+  /// that notifications remain disabled and leave the user's choice intact.
+  Future<void> recoverNotificationsAfterSettings() async {
+    try {
+      final enabled =
+          await NotificationService.instance.areNotificationsEnabled();
+      if (!enabled) {
+        notificationIssue =
+            'إشعارات أقم متوقفة. فعّل السماح بالإشعارات من إعدادات التطبيق ثم ارجع واضغط إعادة المحاولة.';
+        notifyListeners();
+        return;
+      }
+      final times = realTimes;
+      if (times == null) {
+        await loadPrayerTimes();
+        return;
+      }
+      await NotificationService.instance.scheduleAllForToday(
+        times,
+        beforeMinutes: beforeMinutes,
+        afterMinutes: afterMinutes,
+        adhanEnabled: adhanEnabled,
+      );
+      await NotificationService.instance
+          .scheduleWeeklySummary(_weeklySummaryText());
+      await NotificationService.instance.refreshPermissionStatus();
+      notificationIssue =
+          NotificationService.instance.notificationsPermissionGranted
+              ? null
+              : 'إشعارات أقم متوقفة. فعّل السماح بالإشعارات من إعدادات التطبيق.';
+    } catch (error) {
+      notificationIssue =
+          'تعذّرت إعادة جدولة التنبيهات بعد الرجوع من إعدادات Android. اضغط إعادة المحاولة.';
+      debugPrint('Notification recovery failed: $error');
+    }
+    notifyListeners();
+  }
+
   String _weeklySummaryText() {
     final recentSix = weekHistory.skip(1);
     final pastDaysTotal = recentSix

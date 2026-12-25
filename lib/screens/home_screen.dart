@@ -14,6 +14,7 @@ import '../widgets/day_arc.dart';
 import '../widgets/prayer_arch_hero.dart';
 import '../widgets/prayer_window_icon.dart'
     show PrayerDayPeriod, currentPrayerDayPeriod;
+import '../widgets/qada_home_card.dart';
 
 import 'missed_prayer_response_screen.dart';
 import 'nearby_mosques_screen.dart';
@@ -106,6 +107,8 @@ class _HomeScreenState extends State<HomeScreen> {
             _HeroCard(state: state, next: next, period: period),
             const SizedBox(height: 8),
             const _QuickActions(),
+            const SizedBox(height: 10),
+            const QadaHomeCard(),
             const SizedBox(height: 8),
             const _QiblaQuickAction(),
             const SizedBox(height: 2),

@@ -92,8 +92,20 @@ class NotificationService {
     notificationsPermissionGranted =
         await android.areNotificationsEnabled() ?? false;
     try {
+      // Query the platform AlarmManager directly. This avoids plugin-specific
+      // settings-intent failures on OEM Android builds.
       exactAlarmPermissionGranted =
-          await android.canScheduleExactNotifications() ?? false;
+          await _nativeAdhanChannel.invokeMethod<bool>(
+                'canScheduleExactAlarms',
+              ) ??
+              false;
+    } on PlatformException {
+      try {
+        exactAlarmPermissionGranted =
+            await android.canScheduleExactNotifications() ?? false;
+      } catch (_) {
+        exactAlarmPermissionGranted = false;
+      }
     } catch (_) {
       exactAlarmPermissionGranted = false;
     }
@@ -122,15 +134,34 @@ class NotificationService {
 
   Future<bool> requestExactAlarmPermission() async {
     await init();
-    final android = _android;
-    if (android == null) return false;
     try {
-      final granted = await android.requestExactAlarmsPermission() ?? false;
-      exactAlarmPermissionGranted = granted;
-      return granted;
+      // Use ACTION_REQUEST_SCHEDULE_EXACT_ALARM through our native channel.
+      // The plugin's helper can throw on some OEM/Android combinations even
+      // though Android exposes the system settings page.
+      final opened = await _nativeAdhanChannel.invokeMethod<bool>(
+            'requestExactAlarmPermission',
+          ) ??
+          false;
+      await refreshPermissionStatus();
+      return opened || exactAlarmPermissionGranted;
+    } on PlatformException {
+      await refreshPermissionStatus();
+      return exactAlarmPermissionGranted;
     } catch (_) {
       await refreshPermissionStatus();
       return exactAlarmPermissionGranted;
+    }
+  }
+
+  Future<bool> openAppNotificationSettings() async {
+    await init();
+    try {
+      return await _nativeAdhanChannel.invokeMethod<bool>(
+            'openAppNotificationSettings',
+          ) ??
+          false;
+    } catch (_) {
+      return false;
     }
   }
 

@@ -110,7 +110,9 @@ class _SettingsContentScreenState extends State<_SettingsContentScreen>
       _checkBattery();
       _refreshExactAlarmAccess();
       _refreshFullScreenIntentAccess();
-      if (mounted) context.read<AppState>().refreshNotificationStatus();
+      // Recheck grants and rebuild the alarm schedule after the user returns
+      // from Android settings. Do not request permission again if it remains denied.
+      if (mounted) context.read<AppState>().recoverNotificationsAfterSettings();
     }
   }
 

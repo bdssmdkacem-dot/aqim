@@ -81,6 +81,25 @@ void main() {
       }
     });
 
+    test('explicit notification grant triggers schedule recovery', () {
+      final source = File('lib/screens/onboarding_screen.dart')
+          .readAsStringSync();
+      final start = source.indexOf(
+        'Future<void> _requestNotifications(AppState state)',
+      );
+      final end = source.indexOf(
+        'Future<void> _requestExactAlarm(AppState state)',
+        start,
+      );
+
+      expect(start, greaterThanOrEqualTo(0));
+      expect(end, greaterThan(start));
+      final explicitGrant = source.substring(start, end);
+      expect(explicitGrant, contains('requestNotificationsPermission()'));
+      expect(explicitGrant, contains('if (granted)'));
+      expect(explicitGrant, contains('recoverNotificationsAfterSettings()'));
+    });
+
     test('prayer-time refresh never requests notification permission', () {
       final source = File('lib/state/app_state.dart').readAsStringSync();
       final start = source.indexOf('Future<void> loadPrayerTimes()');

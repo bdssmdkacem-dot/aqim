@@ -92,3 +92,15 @@ Before completing Play Console Data safety:
 ## 8. Release decision
 
 Do not mark this worksheet complete based only on source inspection. A release owner must reconcile it with the exact signed AAB, actual network behavior, Google SDK disclosures, and the submitted Play Console form.
+
+
+## Quranpedia Warsh dataset release pin — 2026-12-27
+
+The official Quranpedia dump manifest currently reports version `2026-12-27`, generated at `2026-12-27T03:32:04+00:00`. Its matching official data license is also version `2026-12-27`. The release preparation script now requires both the manifest and the downloaded mushaf-4 dump license metadata to match this reviewed version before generating the compact Warsh asset. It also validates the 114 surahs and complete 604-page map.
+
+The official license permits use inside apps without attribution; it recommends a visible source link. Republishing the dataset itself as a downloadable database requires attribution and the version. The app continues to include Quranpedia provenance and a source link. This does not establish rights for unrelated third-party fields or other bundled audio; those remain separately gated.
+
+Official sources:
+- Manifest: https://api.quranpedia.net/dumps/manifest.json
+- Data license: https://quranpedia.net/dumps/LICENSE.md
+- Dump source: https://api.quranpedia.net/dumps/mushafs-4.json.gz

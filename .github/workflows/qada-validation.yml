@@ -1,6 +1,9 @@
 name: Validate Aqim Dart and Flutter Tests
 
 on:
+  push:
+    branches:
+      - feat/qada-lifetime-estimator
   pull_request:
     branches:
       - main

@@ -5,7 +5,9 @@ The Quran payload is copied verbatim from the Tanzil-derived corpus. This
 script must never normalize, strip, replace, or otherwise rewrite Quran text.
 """
 import json
+import time
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 # Uthmani-all is the full Uthmani variant in the Tanzil-derived corpus.
@@ -15,9 +17,25 @@ SOURCE_URL = "https://raw.githubusercontent.com/dotquran/corpus/c23f5cec2e95e253
 OUTPUT = Path("assets/quran/quran-uthmani.txt")
 EXPECTED_AYAT = 6236
 
+def fetch_bytes(request: Request, *, timeout: int = 60) -> bytes:
+    # Public corpus mirrors occasionally return transient 429/5xx responses.
+    # Retry those without ever falling back to an unpinned or alternate corpus.
+    for attempt in range(5):
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                return response.read()
+        except HTTPError as error:
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 4:
+                raise
+        except (URLError, TimeoutError):
+            if attempt == 4:
+                raise
+        time.sleep(2 ** attempt)
+    raise RuntimeError("Unreachable Tanzil retry state")
+
+
 request = Request(SOURCE_URL, headers={"User-Agent": "Aqim/1.0"})
-with urlopen(request, timeout=60) as response:
-    data = json.loads(response.read().decode("utf-8"))
+data = json.loads(fetch_bytes(request).decode("utf-8"))
 
 metadata = data.get("metadata", {})
 if metadata.get("source") != "Tanzil Project":

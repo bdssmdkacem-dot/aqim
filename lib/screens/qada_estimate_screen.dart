@@ -231,7 +231,6 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final start = _useObligationDate ? _obligationDate : _pubertyDate;
     return Scaffold(
       backgroundColor: AppColors.ink,
       appBar: AppBar(title: const Text('تقدير رصيد القضاء')),
@@ -405,7 +404,6 @@ class _QadaEstimatePeriodDialog extends StatefulWidget {
 class _QadaEstimatePeriodDialogState extends State<_QadaEstimatePeriodDialog> {
   late DateTime _start;
   late DateTime _end;
-  late int _exemptDays;
   late final Map<QadaPrayer, int> _rates;
   final _exemptController = TextEditingController();
 
@@ -414,7 +412,6 @@ class _QadaEstimatePeriodDialogState extends State<_QadaEstimatePeriodDialog> {
     super.initState();
     _start = widget.initialStart;
     _end = widget.initialEnd;
-    _exemptDays = widget.initialExemptDays;
     _exemptController.text = '$_exemptDays';
     _rates = {
       for (final p in QadaPrayer.values) p: widget.initialRates?[p] ?? 0,

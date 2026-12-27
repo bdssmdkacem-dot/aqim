@@ -444,7 +444,39 @@ class _HeroCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(22)),
       clipBehavior: Clip.antiAlias,
       child: next == null
-          ? const SizedBox(height: 150)
+          ? const SizedBox(
+              height: 150,
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.location_off_rounded,
+                          color: AppColors.goldSoft, size: 28),
+                      SizedBox(height: 8),
+                      Text(
+                        'مواقيت الصلاة غير متاحة',
+                        style: TextStyle(
+                          color: AppColors.ivory,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'فعّل الموقع أو اختر مدينة من الإعدادات لحساب المواقيت.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.inkSoft,
+                          fontSize: 11,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
           : PrayerArchHero(
               next: next!,
               nextRealTime: state.realTimes?[next!],

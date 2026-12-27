@@ -27,6 +27,7 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Verify opening pages 1–2 are fitted as single printed pages without clipping ornaments or misaligning ayah hit regions; tap the first, middle, and last ayah regions and confirm the correct surah/ayah
 - [ ] Verify SVG fit, ayah tap/long-press mapping, reciter selection, audio, search, and surah navigation
 - [ ] Verify first-download behavior, offline reopen, text fallback, corrupt-cache recovery, and retry
+- [ ] Verify automated Mushaf cache recovery tests: malformed SVG/metadata, riwaya-separated cache paths, concurrent same-page request coalescing, failed-write cleanup, and offline fallback.
 
 ## Qada and privacy
 - [ ] Verify lifetime balances for all five prayers, editing, undo, and persistence
@@ -41,10 +42,11 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Confirm the Warsh data version matches the reviewed Quranpedia release and its provenance is recorded
 - [ ] Confirm qada records are not transmitted by the qada feature
 - [ ] Reconcile the privacy policy and Play Data safety form with actual location, ads, UMP, and network behavior
+- [ ] Run privacy disclosure contract tests for AlAdhan, Nominatim, Overpass, and saved-coordinate behavior after permission revocation in Arabic, English, and French.
 
 ## Monetization and acquisition
 
-- [ ] Upgrade `google_mobile_ads` from the committed 5.3.1 plugin line (deprecated by Google on 2026-02-17; currently listed sunset window Q2 2027) to a supported release; preserve the existing AdMob application ID, ad-unit IDs, placements, and frequency, then re-verify the exact transitive SDK versions in the final AAB.
+- [ ] Verify the committed `google_mobile_ads 9.3.0` and Kotlin Gradle Plugin `2.3.21` lock/configuration in the final exact-head AAB; confirm Android Google Mobile Ads SDK `25.5.0`, UMP `4.0.0`, and unchanged AdMob application ID, ad-unit IDs, placements, and request frequency.
 - [ ] Test UMP accept, decline, revoke, and privacy-options flows in EEA/UK/Switzerland test geography
 - [ ] Confirm existing AdMob IDs and placements are unchanged and no intrusive ads appear in prayer/Quran flows
 - [ ] Review Arabic and English store listing text, localized screenshots, and release notes against the shipped build
@@ -56,16 +58,38 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Verify notifications, alarm sound, battery restrictions, app restart, offline behavior, narrow-screen layout, and audio playback
 - [ ] Capture evidence: app/build version, Android version, timezone, notification permission state, and screenshots of the Quran page matrix; confirm no crash, ANR, duplicate Adhan, or data loss during the test cycle
 
-No PR is merged and no production rollout is started until these gates are reviewed and explicitly approved.
+Code may be merged into `main` only after the consolidated integration branch passes its exact-head CI, code review, dependency-lock verification, and pre-merge checks. Physical-device acceptance is intentionally deferred until after the approved code is merged into `main`, but remains mandatory before any production rollout. No production rollout is started until all legal, privacy, device, and Play Console gates are explicitly approved.
 
 
 ## Historical CI artifact — not the current release candidate
 
 The successful artifact from commit `f32221160afade4bf25a066c074315e484c7252e` and workflow [50897078517](https://github.com/bdssmdkacem-dot/aqim/actions/runs/50897078517) is retained for traceability only. Later app/test and policy commits changed the branch head, so this APK must not be used as final-release evidence.
 
-## Current candidate tracking — 2026-12-22
+## Consolidated pre-merge regression coverage
 
-- PR: [#27](https://github.com/bdssmdkacem-dot/aqim/pull/27) (draft; not merged).
-- Exact head at this document revision: `791a637e4e3ca1f7be5e205af251e97b64afdc8f`.
-- Workflow: [51156411439](https://github.com/bdssmdkacem-dot/aqim/actions/runs/51156411439) (queued when recorded).
-- Do not begin final device acceptance using an artifact from an earlier commit. Download and record the APK/AAB only after this exact-head workflow succeeds; if the branch moves, use the new head's successful run.
+- [ ] Confirm onboarding completion persists before the root gate changes, and retry remains available if persistence fails.
+- [ ] Confirm startup location reads never request location permission and prayer-time refresh never requests notification permission.
+- [ ] Confirm explicit notification permission grant triggers prayer-alert rescheduling.
+- [ ] Confirm no mock prayer times or false next-prayer label appear when no valid location/times are available.
+- [ ] Confirm first-frame rendering does not await Mobile Ads SDK; UMP refresh begins after first frame; banner/interstitial requests await both SDK readiness and UMP consent.
+
+## Consolidated commercial-readiness integration — 2026-12-27
+
+- PR #27 (Hafs/Warsh Mushaf base) was merged into `main` on 2026-12-22 at merge commit `78a5f9bf4324bef719d731538e411489b7db2c17`.
+- Focused development branches #28–#31 passed their own exact-head PR CI, but #28 conflicts with the newer `main` history and must not be force-merged.
+- A fresh integration branch `integration/commercial-readiness-dec-2026` was created from the latest `main`. It consolidates onboarding persistence and permission-prompt fixes, Google Mobile Ads 9.3.0/Kotlin 2.3.21 dependency lock, non-blocking Mobile Ads/UMP startup, location-service privacy disclosures, and Mushaf cache resilience tests.
+- The consolidated branch must pass a new full PR CI run on its own exact head. Individual branch successes are not evidence that the combined tree builds.
+- The PR #29 push workflow encountered a Maven Central HTTP 429 on its AAB build; its pull-request workflow passed. This transient push failure is not counted as a successful release artifact.
+- The real-device test matrix remains deferred until after merge, as requested, and is required before production.
+
+## Remaining release blockers
+
+- Prayer/Adhan scheduling and duplicate-playback acceptance across online/offline, date/timezone changes, next-day scheduling, and reboot.
+- Real Hafs/Warsh printed-page screenshot comparison and tap-region acceptance.
+- Lifetime qada workflow and reminder acceptance on Android.
+- Verification of commercial redistribution rights for all 84 MP3 files and Quran data/artwork licenses.
+- EEA/UK/Switzerland UMP accept/decline/revoke/privacy-options behavior and final Play Data Safety reconciliation.
+- Final exact-head signed AAB/APK, artifact hashes, release-certificate check, and Play Console version-code confirmation.
+- After merge: physical-device acceptance on Android 13, including onboarding with denied optional permissions, notifications, alarm audio, offline startup, force-stop/reboot, Quran pages, qada, and data retention.
+
+`1.0.25+30` remains a candidate version only. It is not approved for production.

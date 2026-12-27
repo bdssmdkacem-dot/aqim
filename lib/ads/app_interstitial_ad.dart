@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ad_consent_manager.dart';
+import 'ad_sdk_initializer.dart';
 import 'ad_ids.dart';
 
 /// Interstitial manager used only for explicit non-worship actions.
@@ -36,8 +37,20 @@ class AppInterstitialAd {
     _retryTimer = null;
     _loading = true;
     final generation = ++_loadGeneration;
+    _prepareAndLoad(generation);
+  }
 
-    AdConsentManager.instance.canRequestAdsNow().then((allowed) {
+  static Future<void> _prepareAndLoad(int generation) async {
+    try {
+      final sdkReady = await AdSdkInitializer.ensureInitialized();
+      if (generation != _loadGeneration) return;
+      if (!sdkReady) {
+        _loading = false;
+        _scheduleRetry();
+        return;
+      }
+
+      final allowed = await AdConsentManager.instance.canRequestAdsNow();
       if (generation != _loadGeneration) return;
       if (!allowed ||
           !AdConsentManager.instance.canRequestAdsNotifier.value) {
@@ -45,11 +58,13 @@ class AppInterstitialAd {
         return;
       }
       _load(generation);
-    }).catchError((Object error) {
+    } catch (error, stackTrace) {
       if (generation != _loadGeneration) return;
       _loading = false;
-      debugPrint('AQIM_AD_CONSENT_GATE_FAILED error=$error');
-    });
+      debugPrint('AQIM_AD_PRELOAD_FAILED error=$error');
+      debugPrintStack(stackTrace: stackTrace);
+      _scheduleRetry();
+    }
   }
 
   static void _load(int generation) {

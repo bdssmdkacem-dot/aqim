@@ -8,9 +8,26 @@ import 'package:path_provider/path_provider.dart';
 /// On-demand, immutable-version cache for the printed Hafs and Warsh pages.
 /// Artwork and ayah hit-region metadata are stored together per riwaya/page.
 class MushafPageCache {
-  MushafPageCache._();
+  MushafPageCache._({
+    http.Client? client,
+    Future<Directory> Function()? supportDirectoryProvider,
+  })  : _client = client ?? http.Client(),
+        _supportDirectoryProvider =
+            supportDirectoryProvider ?? getApplicationSupportDirectory;
+
+  @visibleForTesting
+  MushafPageCache.forTesting({
+    required http.Client client,
+    required Future<Directory> Function() supportDirectoryProvider,
+  }) : this._(
+          client: client,
+          supportDirectoryProvider: supportDirectoryProvider,
+        );
 
   static final MushafPageCache instance = MushafPageCache._();
+
+  final http.Client _client;
+  final Future<Directory> Function() _supportDirectoryProvider;
 
   static const String release = 'v1.1.1';
   static const String _cdn = 'https://cdn.quran.ws/svg/pages/$release';
@@ -30,7 +47,7 @@ class MushafPageCache {
   }
 
   Future<Directory> _directory(String riwaya) async {
-    final root = await getApplicationSupportDirectory();
+    final root = await _supportDirectoryProvider();
     final directory = Directory(
       '${root.path}${Platform.pathSeparator}quran_mushaf'
       '${Platform.pathSeparator}${editionFor(riwaya)}',
@@ -64,16 +81,15 @@ class MushafPageCache {
     final svgFile = File('${directory.path}${Platform.pathSeparator}$stem.svg');
     final jsonFile = File('${directory.path}${Platform.pathSeparator}$stem.json');
 
-    if (await svgFile.exists() && await jsonFile.exists() &&
-        await svgFile.length() > 100 && await jsonFile.length() > 10) {
+    if (await _hasValidCachedPair(svgFile, jsonFile)) {
       return MushafPageFiles(svg: svgFile, metadata: jsonFile);
     }
 
     final edition = editionFor(riwaya);
     final base = Uri.parse('$_cdn/$edition/$stem');
     final responses = await Future.wait([
-      http.get(base.replace(path: '${base.path}.svg')).timeout(_timeout),
-      http.get(base.replace(path: '${base.path}.json')).timeout(_timeout),
+      _client.get(base.replace(path: '${base.path}.svg')).timeout(_timeout),
+      _client.get(base.replace(path: '${base.path}.json')).timeout(_timeout),
     ]);
     if (responses[0].statusCode != HttpStatus.ok ||
         responses[1].statusCode != HttpStatus.ok) {
@@ -88,23 +104,63 @@ class MushafPageCache {
         !svg.contains('viewBox')) {
       throw const FormatException('Invalid Mushaf SVG page.');
     }
-    final metadata = jsonDecode(utf8.decode(responses[1].bodyBytes));
-    if (metadata is! List || metadata.isEmpty) {
-      throw const FormatException('Invalid Mushaf ayah metadata.');
-    }
+    final metadata = _parseMetadata(utf8.decode(responses[1].bodyBytes));
 
     // Keep the original artwork and its original viewBox untouched. In
     // particular, never crop to ayah polygons: that would cut off the
     // printed surah heading, ornaments, page frame, and page number.
     final svgPart = File('${svgFile.path}.part');
     final jsonPart = File('${jsonFile.path}.part');
-    await svgPart.writeAsString(svg, flush: true);
-    await jsonPart.writeAsString(jsonEncode(metadata), flush: true);
-    if (await svgFile.exists()) await svgFile.delete();
-    if (await jsonFile.exists()) await jsonFile.delete();
-    await svgPart.rename(svgFile.path);
-    await jsonPart.rename(jsonFile.path);
-    return MushafPageFiles(svg: svgFile, metadata: jsonFile);
+    try {
+      await svgPart.writeAsString(svg, flush: true);
+      await jsonPart.writeAsString(jsonEncode(metadata), flush: true);
+      if (await svgFile.exists()) await svgFile.delete();
+      if (await jsonFile.exists()) await jsonFile.delete();
+      await svgPart.rename(svgFile.path);
+      await jsonPart.rename(jsonFile.path);
+      return MushafPageFiles(svg: svgFile, metadata: jsonFile);
+    } catch (_) {
+      // A failed pair commit must not leave temporary files that could be
+      // mistaken for a completed page on a later retry.
+      if (await svgPart.exists()) await svgPart.delete();
+      if (await jsonPart.exists()) await jsonPart.delete();
+      rethrow;
+    }
+  }
+
+  Future<bool> _hasValidCachedPair(File svgFile, File jsonFile) async {
+    if (!await svgFile.exists() || !await jsonFile.exists()) return false;
+    try {
+      final svg = await svgFile.readAsString();
+      if (!_isValidSvg(svg)) return false;
+      _parseMetadata(await jsonFile.readAsString());
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool _isValidSvg(String svg) =>
+      svg.contains('<svg') && svg.contains('</svg>') && svg.contains('viewBox');
+
+  List<dynamic> _parseMetadata(String source) {
+    final decoded = jsonDecode(source);
+    if (decoded is! List || decoded.isEmpty) {
+      throw const FormatException('Invalid Mushaf ayah metadata.');
+    }
+    for (final entry in decoded) {
+      if (entry is! Map ||
+          entry['polygon'] is! String ||
+          (entry['polygon'] as String).trim().isEmpty ||
+          entry['surahNumber'] is! int ||
+          entry['ayahNumber'] is! int ||
+          (entry['surahNumber'] as int) < 1 ||
+          (entry['surahNumber'] as int) > 114 ||
+          (entry['ayahNumber'] as int) < 1) {
+        throw const FormatException('Invalid Mushaf ayah metadata entry.');
+      }
+    }
+    return List<dynamic>.from(decoded);
   }
 
   Future<void> removePage(String riwaya, int page) async {

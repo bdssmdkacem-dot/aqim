@@ -10,16 +10,35 @@ from __future__ import annotations
 
 import gzip
 import json
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 SOURCE_URL = "https://api.quranpedia.net/dumps/mushafs-4.json.gz"
 MANIFEST_URL = "https://api.quranpedia.net/dumps/manifest.json"
 SOURCE_PAGE = "https://quranpedia.net/dumps"
-EXPECTED_VERSION = "2026-12-25"
+EXPECTED_VERSION = "2026-12-27"
 OUT = Path("assets/quran/warsh.json")
 PAGE_COUNT = 604
 SURAH_COUNT = 114
+
+
+def fetch_bytes(request: urllib.request.Request, *, timeout: int) -> bytes:
+    # Retry transient CDN/rate-limit errors, but never switch to an unpinned
+    # source or accept a different Quranpedia data version.
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.read()
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 4:
+                raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == 4:
+                raise
+        time.sleep(2 ** attempt)
+    raise RuntimeError("Unreachable Quranpedia retry state")
 
 
 def fetch_json(url: str) -> dict:
@@ -27,8 +46,7 @@ def fetch_json(url: str) -> dict:
         url,
         headers={"User-Agent": "AQIM-build/2.0", "Accept": "application/json"},
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        value = json.loads(response.read().decode("utf-8"))
+    value = json.loads(fetch_bytes(request, timeout=30).decode("utf-8"))
     if not isinstance(value, dict):
         raise SystemExit(f"Expected a JSON object from {url}")
     return value
@@ -39,8 +57,7 @@ def download() -> bytes:
         SOURCE_URL,
         headers={"User-Agent": "AQIM-build/2.0", "Accept": "application/gzip"},
     )
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read()
+    return fetch_bytes(request, timeout=60)
 
 
 def main() -> None:

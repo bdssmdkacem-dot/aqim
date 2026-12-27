@@ -56,22 +56,15 @@ class AppState extends ChangeNotifier {
 
   Prayer? get nextPrayer {
     final times = realTimes;
-    if (times != null) {
-      final now = DateTime.now();
-      for (final p in activePrayers) {
-        final status = todayStatus[p];
-        final time = times[p];
-        // A persisted 'missed' status must never hide a prayer whose actual
-        // time is still in the future. The clock is the source of truth for
-        // deciding which prayer is next; only a completed prayer is excluded.
-        if (time == null || status == PrayerStatus.done) continue;
-        if (time.isAfter(now)) return p;
-      }
-      return Prayer.fajr;
+    if (times == null) return null;
+
+    final now = DateTime.now();
+    for (final prayer in activePrayers) {
+      final time = times[prayer];
+      if (time == null || todayStatus[prayer] == PrayerStatus.done) continue;
+      if (time.isAfter(now)) return prayer;
     }
-    for (final p in activePrayers) {
-      if (todayStatus[p] == PrayerStatus.upcoming) return p;
-    }
+    // All today's prayers have passed; Fajr is the next prayer tomorrow.
     return Prayer.fajr;
   }
 
@@ -96,7 +89,7 @@ class AppState extends ChangeNotifier {
 
   String displayTimeFor(Prayer p) {
     final real = realTimes?[p];
-    if (real == null) return p.mockTime;
+    if (real == null) return '--:--';
     final hh = real.hour.toString().padLeft(2, '0');
     final mm = real.minute.toString().padLeft(2, '0');
     return '$hh:$mm';
@@ -149,24 +142,10 @@ class AppState extends ChangeNotifier {
         await NotificationService.instance.init();
         await NotificationService.instance.refreshPermissionStatus();
         if (!NotificationService.instance.notificationsPermissionGranted) {
-          final granted = await NotificationService.instance
-              .requestNotificationsPermission();
-          await NotificationService.instance.refreshPermissionStatus();
-          if (granted &&
-              NotificationService.instance.notificationsPermissionGranted) {
-            await NotificationService.instance.scheduleAllForToday(times,
-                beforeMinutes: beforeMinutes,
-                afterMinutes: afterMinutes,
-                adhanEnabled: adhanEnabled);
-            await NotificationService.instance
-                .scheduleWeeklySummary(_weeklySummaryText());
-            notificationIssue = null;
-            debugPrint(
-                'Notification permission granted and prayer notifications scheduled.');
-          } else {
-            notificationIssue =
-                'إشعارات أقم محظورة من إعدادات الهاتف. اسمح للتطبيق بإرسال الإشعارات ثم اضغط «إعادة المحاولة»."';
-          }
+          // Loading prayer times must never trigger a system permission prompt.
+          // The user can opt in explicitly from onboarding or Settings.
+          notificationIssue =
+              'إشعارات أقم متوقفة. فعّل السماح بها من إعدادات التطبيق لتلقي التنبيهات.';
         } else {
           await NotificationService.instance.scheduleAllForToday(times,
               beforeMinutes: beforeMinutes,
@@ -299,7 +278,7 @@ class AppState extends ChangeNotifier {
     await _prefs.setBool('battery_prompt_shown', true);
   }
 
-  Future<void> init() async {
+  Future<void> init({bool loadPrayerTimesOnStartup = true}) async {
     _prefs = await SharedPreferences.getInstance();
     onboardingComplete = _prefs.getBool('ob_complete') ?? false;
     currentWeek = _prefs.getInt('week') ?? 1;
@@ -382,7 +361,9 @@ class AppState extends ChangeNotifier {
     ready = true;
     _startClock();
     notifyListeners();
-    unawaited(loadPrayerTimes());
+    if (loadPrayerTimesOnStartup) {
+      unawaited(loadPrayerTimes());
+    }
   }
 
   void _startClock() {
@@ -446,14 +427,7 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  DateTime? _timeFor(Prayer p) {
-    final t = realTimes?[p];
-    if (t != null) return t;
-    final parts = p.mockTime.split(':');
-    final now = DateTime.now();
-    return DateTime(
-        now.year, now.month, now.day, int.parse(parts[0]), int.parse(parts[1]));
-  }
+  DateTime? _timeFor(Prayer p) => realTimes?[p];
 
   void _recomputeUpcoming() {
     final now = DateTime.now();
@@ -528,13 +502,14 @@ class AppState extends ChangeNotifier {
         missTally.entries.map((e) => '${e.key.name}:${e.value}').toList());
   }
 
-  Future<void> completeOnboarding() {
-    // Publish completion immediately so the root gate can enter MainShell.
-    // Persistence is still awaited by the caller, but it can never hold the
-    // navigation transition hostage.
+  Future<void> completeOnboarding() async {
+    // Persist first: a failed local write must leave the retry path available.
+    final saved = await _prefs.setBool('ob_complete', true);
+    if (!saved) {
+      throw StateError('Could not persist onboarding completion.');
+    }
     onboardingComplete = true;
     notifyListeners();
-    return _prefs.setBool('ob_complete', true);
   }
 
   void _persistDailyHistory() {

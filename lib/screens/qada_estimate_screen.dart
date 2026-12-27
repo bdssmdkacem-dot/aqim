@@ -70,7 +70,7 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
       _message('حدد تاريخ البلوغ أولاً.');
       return;
     }
-    final period = await showDialog<QadaEstimatePeriod>(
+    if (_day(start).isAfter(_day(DateTime.now()))) {\n      _message('عدّل نهاية الفترة السابقة قبل إضافة فترة جديدة.');\n      return;\n    }\n    final period = await showDialog<QadaEstimatePeriod>(
       context: context,
       builder: (_) => _QadaEstimatePeriodDialog(
         initialStart: start,

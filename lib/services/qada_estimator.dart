@@ -65,12 +65,14 @@ class QadaEstimateProfile {
     required this.pubertyDate,
     this.obligationDate,
     this.periods = const [],
+    this.previouslyCompleted = const {},
   });
 
   static const storageKey = 'aqim_qada_estimate_profile_v1';
   final DateTime pubertyDate;
   final DateTime? obligationDate;
   final List<QadaEstimatePeriod> periods;
+  final Map<QadaPrayer, int> previouslyCompleted;
 
   DateTime get effectiveStart => _day(obligationDate ?? pubertyDate);
 
@@ -105,6 +107,10 @@ class QadaEstimateProfile {
         'pubertyDate': _dateKey(pubertyDate),
         'obligationDate': obligationDate == null ? null : _dateKey(obligationDate!),
         'periods': periods.map((p) => p.toJson()).toList(),
+        'previouslyCompleted': {
+          for (final prayer in QadaPrayer.values)
+            prayer.name: previouslyCompleted[prayer] ?? 0,
+        },
       };
 
   Future<void> save(SharedPreferences preferences) async {
@@ -118,6 +124,14 @@ class QadaEstimateProfile {
       final value = jsonDecode(raw);
       if (value is! Map) return null;
       final rawPeriods = value['periods'];
+      final rawCompleted = value['previouslyCompleted'];
+      final previouslyCompleted = <QadaPrayer, int>{};
+      for (final prayer in QadaPrayer.values) {
+        final count = rawCompleted is Map ? rawCompleted[prayer.name] : null;
+        previouslyCompleted[prayer] = count is num
+            ? count.toInt().clamp(0, 1000000).toInt()
+            : 0;
+      }
       return QadaEstimateProfile(
         pubertyDate: _parseDate(value['pubertyDate']),
         obligationDate: value['obligationDate'] == null
@@ -126,6 +140,7 @@ class QadaEstimateProfile {
         periods: rawPeriods is List
             ? rawPeriods.whereType<Map>().map(QadaEstimatePeriod.fromJson).toList()
             : const [],
+        previouslyCompleted: previouslyCompleted,
       );
     } catch (_) {
       return null;

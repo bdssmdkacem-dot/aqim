@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/notification_service.dart';
 import '../services/qada_daily_plan.dart';
+import 'qada_estimate_screen.dart';
 import '../services/qada_prayer_tracker.dart';
 import '../theme/app_theme.dart';
 
@@ -190,6 +191,8 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
         : ListView(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
             children: [
+              _estimateEntryCard(),
+              const SizedBox(height: 12),
               _summaryCard(percent),
               const SizedBox(height: 12),
               _dailyPlanCard(),
@@ -216,6 +219,67 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
               ),
             ],
           ),
+    );
+  }
+
+  Widget _estimateEntryCard() {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceDark,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.gold.withOpacity(.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.auto_awesome_outlined, color: AppColors.gold),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'أنشئ رصيدك التقديري مدى الحياة',
+                  style: TextStyle(
+                    color: AppColors.ivory,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          const Text(
+            'أدخل تاريخ بداية الوجوب وفترات الانتظام والانقطاع، ثم راجع تقدير كل فرض قبل اعتماده.',
+            style: TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 12,
+              height: 1.6,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              onPressed: _saving
+                  ? null
+                  : () async {
+                      final applied = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => const QadaEstimateScreen(),
+                        ),
+                      );
+                      if (applied == true && mounted && _tracker != null) {
+                        setState(() => _snapshot = _tracker!.load());
+                        await _syncDailyReminder(snapshot: _snapshot);
+                      }
+                    },
+              icon: const Icon(Icons.calculate_outlined),
+              label: const Text('إعداد التقدير ومراجعته'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

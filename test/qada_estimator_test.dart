@@ -95,6 +95,7 @@ void main() {
     final profile = QadaEstimateProfile(
       pubertyDate: DateTime(2010, 5, 3),
       obligationDate: DateTime(2011, 2, 1),
+      previouslyCompleted: {QadaPrayer.fajr: 11},
       periods: [
         QadaEstimatePeriod(
           start: DateTime(2011, 2, 1),
@@ -113,5 +114,6 @@ void main() {
     expect(restored.obligationDate, DateTime(2011, 2, 1));
     expect(restored.periods.single.exemptDays, 1);
     expect(restored.periods.single.missedPerWeek[QadaPrayer.fajr], 4);
+    expect(restored.previouslyCompleted[QadaPrayer.fajr], 11);
   });
 }

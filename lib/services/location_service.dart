@@ -34,19 +34,18 @@ class LocationService {
   }
 
   static Future<Position?> getCurrentPosition() async {
+    // Startup refresh is read-only: never trigger a runtime permission prompt.
+    // Permission requests are initiated only by the explicit onboarding or
+    // settings action. A denied permission may still use a cached OS fix.
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
         return await Geolocator.getLastKnownPosition();
       }
 
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.deniedForever) {
-        return await Geolocator.getLastKnownPosition();
-      }
-      if (permission == LocationPermission.denied) {
+      final permission = await Geolocator.checkPermission();
+      final allowed = permission == LocationPermission.whileInUse ||
+          permission == LocationPermission.always;
+      if (!allowed) {
         return await Geolocator.getLastKnownPosition();
       }
 

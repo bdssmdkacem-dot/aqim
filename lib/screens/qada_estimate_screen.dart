@@ -69,9 +69,14 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
   }
 
   Future<void> _addPeriod() async {
-    final start = _periods.isEmpty
+    final latestEnd = _periods.isEmpty
+        ? null
+        : _periods.map((period) => _day(period.end)).reduce(
+            (a, b) => a.isAfter(b) ? a : b,
+          );
+    final start = latestEnd == null
         ? (_useObligationDate ? _obligationDate : _pubertyDate)
-        : _periods.last.end.add(const Duration(days: 1));
+        : latestEnd.add(const Duration(days: 1));
     if (start == null) {
       _message('حدد تاريخ البلوغ أولاً.');
       return;
@@ -266,6 +271,12 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
   Future<void> _applyEstimate() async {
     final estimate = _preview;
     if (estimate == null || _preferences == null || _saving) return;
+    for (final prayer in QadaPrayer.values) {
+      if (estimate[prayer]! < (_previouslyCompleted[prayer] ?? 0)) {
+        _message('راجع تقدير صلاة ${prayer.arabicName}؛ لا يمكن أن يكون أقل مما سبق قضاؤه.');
+        return;
+      }
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

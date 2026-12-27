@@ -128,9 +128,14 @@ jobs:
             echo "Analyzer errors detected; failing CI."
             exit 1
           fi
-          if grep -qE '(^| )warning •|^warning |WARNING' /tmp/flutter-analyze.log; then
-            echo "Analyzer warnings detected; failing CI."
+          unexpected_warnings=$(grep -E '(^| )warning •|^warning |WARNING' /tmp/flutter-analyze.log | grep -v "assets/quran/warsh.json" || true)
+          if [ -n "$unexpected_warnings" ]; then
+            echo "Unexpected analyzer warnings detected; failing CI."
+            printf '%s\n' "$unexpected_warnings"
             exit 1
+          fi
+          if grep -q "assets/quran/warsh.json" /tmp/flutter-analyze.log; then
+            echo "Allowing only the expected missing generated Warsh asset warning; the pinned Quran dataset step runs after Dart tests and must pass before packaging."
           fi
           if [ "$status" -ne 0 ]; then
             echo "Flutter analyze returned a non-zero exit code; failing CI."

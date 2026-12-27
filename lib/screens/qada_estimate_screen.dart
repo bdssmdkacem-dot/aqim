@@ -412,7 +412,7 @@ class _QadaEstimatePeriodDialogState extends State<_QadaEstimatePeriodDialog> {
     super.initState();
     _start = widget.initialStart;
     _end = widget.initialEnd;
-    _exemptController.text = '$_exemptDays';
+    _exemptController.text = '${widget.initialExemptDays}';
     _rates = {
       for (final p in QadaPrayer.values) p: widget.initialRates?[p] ?? 0,
     };

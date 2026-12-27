@@ -27,6 +27,7 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Verify opening pages 1–2 are fitted as single printed pages without clipping ornaments or misaligning ayah hit regions; tap the first, middle, and last ayah regions and confirm the correct surah/ayah
 - [ ] Verify SVG fit, ayah tap/long-press mapping, reciter selection, audio, search, and surah navigation
 - [ ] Verify first-download behavior, offline reopen, text fallback, corrupt-cache recovery, and retry
+- [ ] Run automated Mushaf cache tests for same-page request coalescing, riwaya-separated cache paths, structurally corrupt cached metadata, malformed server payloads, and cleanup after failed writes
 
 ## Qada and privacy
 - [ ] Verify lifetime balances for all five prayers, editing, undo, and persistence

@@ -151,6 +151,43 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
     }
   }
 
+  Future<void> _editEstimate(QadaPrayer prayer) async {
+    final current = _preview?[prayer];
+    if (current == null) return;
+    final controller = TextEditingController(text: '$current');
+    final value = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surfaceDark,
+        title: Text('مراجعة رصيد صلاة ${prayer.arabicName}'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(
+            labelText: 'عدد الصلوات الفائتة المقدّر',
+            helperText: 'يمكنك تصحيح التقدير قبل اعتماده.',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          FilledButton(
+            onPressed: () {
+              final count = int.tryParse(controller.text.trim());
+              if (count == null || count < 0 || count > 1000000) return;
+              Navigator.pop(context, count);
+            },
+            child: const Text('حفظ التعديل'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value != null && mounted) {
+      setState(() => _preview = {...?_preview, prayer: value});
+    }
+  }
+
   Future<void> _applyEstimate() async {
     final estimate = _preview;
     if (estimate == null || _preferences == null || _saving) return;
@@ -237,7 +274,7 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
                 const SizedBox(height: 12),
                 _sectionTitle('2. فترات الانتظام والانقطاع'),
                 const Text(
-                  'قسّم المدة إلى فترات متتابعة لا تتداخل. في كل فترة حدّد متوسط عدد الصلوات التي فاتتك أسبوعياً لكل فرض. في فترات الانتظام اختر صفراً. لا تُحسب الأيام غير المدرجة؛ لذلك يجب تغطية المدة كاملة.',
+                  'قسّم المدة إلى فترات متتابعة لا تتداخل. إذا أردت تقسيم فترة موجودة، عدّل تاريخ نهايتها أولاً ثم أضف الفترة التالية. في كل فترة حدّد متوسط عدد الصلوات التي فاتتك أسبوعياً لكل فرض. في فترات الانتظام اختر صفراً. لا تُحسب الأيام غير المدرجة؛ لذلك يجب تغطية المدة كاملة.',
                   style: TextStyle(color: AppColors.textMuted, height: 1.65, fontSize: 12),
                 ),
                 const SizedBox(height: 10),
@@ -260,7 +297,7 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
                 OutlinedButton.icon(
                   onPressed: _addPeriod,
                   icon: const Icon(Icons.add),
-                  label: const Text('إضافة فترة أو تعديل نمط الفوات'),
+                  label: const Text('إضافة فترة (عدّل نهاية السابقة أولاً عند تقسيم المدة)'),
                 ),
                 const SizedBox(height: 8),
                 const Text(
@@ -285,7 +322,17 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text('صلاة ${prayer.arabicName}'),
-                      trailing: Text('${_preview![prayer]} صلاة', style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800)),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('${_preview![prayer]} صلاة', style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800)),
+                          IconButton(
+                            tooltip: 'تعديل التقدير',
+                            onPressed: () => _editEstimate(prayer),
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                          ),
+                        ],
+                      ),
                     ),
                   FilledButton(
                     onPressed: _saving ? null : _applyEstimate,

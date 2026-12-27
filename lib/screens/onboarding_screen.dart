@@ -95,16 +95,22 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     await _refreshPermissions();
   }
 
-  Future<void> _requestNotifications() async {
+  Future<void> _requestNotifications(AppState state) async {
     final granted =
         await NotificationService.instance.requestNotificationsPermission();
     if (mounted) setState(() => _notificationsReady = granted);
+    if (granted) {
+      // Permission is user-initiated here. Once granted, schedule the already
+      // calculated prayer times without showing another system prompt.
+      await state.recoverNotificationsAfterSettings();
+    }
   }
 
-  Future<void> _requestExactAlarm() async {
+  Future<void> _requestExactAlarm(AppState state) async {
     final granted =
         await NotificationService.instance.requestExactAlarmPermission();
     if (mounted) setState(() => _exactAlarmReady = granted);
+    if (granted) await state.recoverNotificationsAfterSettings();
   }
 
   Future<void> _requestDnd() async {
@@ -200,8 +206,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     backgroundReady: _backgroundReady,
                     fullScreenRequested: _fullScreenRequested,
                     onLocation: () => _requestLocation(state),
-                    onNotifications: _requestNotifications,
-                    onExactAlarm: _requestExactAlarm,
+                    onNotifications: () => _requestNotifications(state),
+                    onExactAlarm: () => _requestExactAlarm(state),
                     onDnd: _requestDnd,
                     onFullScreen: _requestFullScreen,
                     onBackground: _requestBackground,

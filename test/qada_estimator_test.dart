@@ -70,6 +70,26 @@ void main() {
     );
   });
 
+  test('batch balance application preserves completed progress', () async {
+    final preferences = await SharedPreferences.getInstance();
+    final tracker = QadaPrayerTracker(preferences);
+    await tracker.setRemaining(QadaPrayer.fajr, 4);
+    await tracker.markCompleted(QadaPrayer.fajr);
+
+    final updated = await tracker.setRemainingBalances({
+      QadaPrayer.fajr: 12,
+      QadaPrayer.dhuhr: 8,
+      QadaPrayer.asr: 6,
+      QadaPrayer.maghrib: 4,
+      QadaPrayer.isha: 2,
+    });
+
+    expect(updated.prayers[QadaPrayer.fajr]!.completed, 1);
+    expect(updated.prayers[QadaPrayer.fajr]!.remaining, 12);
+    expect(updated.prayers[QadaPrayer.isha]!.remaining, 2);
+    expect(updated.events, hasLength(1));
+  });
+
   test('profile persists locally and restores dates and period rates', () async {
     final preferences = await SharedPreferences.getInstance();
     final profile = QadaEstimateProfile(

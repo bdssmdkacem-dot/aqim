@@ -189,7 +189,12 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
           FilledButton(
             onPressed: () {
               final count = int.tryParse(controller.text.trim());
-              if (count == null || count < 0 || count > 1000000) return;
+              if (count == null || count < (_previouslyCompleted[prayer] ?? 0) || count > 1000000) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('لا يمكن أن يكون التقدير أقل مما سبق قضاؤه.')),
+                );
+                return;
+              }
               Navigator.pop(context, count);
             },
             child: const Text('حفظ التعديل'),

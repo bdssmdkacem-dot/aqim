@@ -70,7 +70,11 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
       _message('حدد تاريخ البلوغ أولاً.');
       return;
     }
-    if (_day(start).isAfter(_day(DateTime.now()))) {\n      _message('عدّل نهاية الفترة السابقة قبل إضافة فترة جديدة.');\n      return;\n    }\n    final period = await showDialog<QadaEstimatePeriod>(
+    if (_day(start).isAfter(_day(DateTime.now()))) {
+      _message('عدّل نهاية الفترة السابقة قبل إضافة فترة جديدة.');
+      return;
+    }
+    final period = await showDialog<QadaEstimatePeriod>(
       context: context,
       builder: (_) => _QadaEstimatePeriodDialog(
         initialStart: start,
@@ -126,7 +130,11 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
       _message('أدخل تاريخ البلوغ للمتابعة.');
       return;
     }
-    if (_useObligationDate && _obligationDate == null) {\n      _message('حدد تاريخ بداية وجوب الصلاة البديل أو أوقف هذا الخيار.');\n      return;\n    }\n    final start = _day(_useObligationDate ? _obligationDate! : puberty);
+    if (_useObligationDate && _obligationDate == null) {
+      _message('حدد تاريخ بداية وجوب الصلاة البديل أو أوقف هذا الخيار.');
+      return;
+    }
+    final start = _day(_useObligationDate ? _obligationDate! : puberty);
     final end = _day(DateTime.now());
     if (start.isAfter(end)) {
       _message('تاريخ بداية الوجوب لا يمكن أن يكون في المستقبل.');

@@ -16,6 +16,10 @@ This checklist applies to the final signed release candidate. Automated success 
 - [x] Confirm R8 mapping is present in the release AAB
 - [ ] Review Play Console DEX-obfuscation/Vitals after rollout
 
+## Startup performance and ads
+- [ ] Verify first frame is rendered without awaiting Mobile Ads SDK initialization; start the per-launch UMP consent refresh immediately after the first frame in parallel with Ads SDK initialization, and confirm every banner/interstitial loader awaits both SDK readiness and UMP `canRequestAds` before issuing an ad request.
+- [ ] Compare cold-start time before/after on a repeatable profile; ensure no new ad appears earlier or more frequently and existing unit IDs/placements remain unchanged.
+
 ## Prayer and Adhan
 - [ ] Compare prayer times in Morocco and a non-Morocco timezone, online and offline
 - [ ] Verify local-date rollover, DST/timezone changes, and estimated-time labeling
@@ -69,3 +73,8 @@ The successful artifact from commit `f32221160afade4bf25a066c074315e484c7252e` a
 - Exact head at this document revision: `791a637e4e3ca1f7be5e205af251e97b64afdc8f`.
 - Workflow: [51156411439](https://github.com/bdssmdkacem-dot/aqim/actions/runs/51156411439) (queued when recorded).
 - Do not begin final device acceptance using an artifact from an earlier commit. Download and record the APK/AAB only after this exact-head workflow succeeds; if the branch moves, use the new head's successful run.
+
+
+## Non-blocking Mobile Ads initialization — 2026-12-23
+
+The application renders its first Flutter frame before waiting for Mobile Ads initialization. A shared single-flight initializer coordinates SDK readiness. Banner and interstitial loaders must await this initializer and the existing UMP `canRequestAds` gate before requesting ads. The change must not alter AdMob IDs, units, placement locations, request frequency, or add ads to prayer/Quran flows. It is not accepted as a performance win until cold-start profiles and the current-head CI run are reviewed.

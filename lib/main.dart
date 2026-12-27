@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart' hide AppState;
 import 'package:provider/provider.dart';
+import 'ads/ad_consent_manager.dart';
+import 'ads/ad_sdk_initializer.dart';
 import 'ads/app_interstitial_ad.dart';
 import 'navigation/bottom_nav_controller.dart';
 import 'navigation/nav_key.dart';
@@ -19,10 +22,22 @@ Future<void> main() async {
     DeviceOrientation.portraitUp,
   ]);
 
-  await MobileAds.instance.initialize();
-  AppInterstitialAd.preload();
-
+  // Render Aqim before the Mobile Ads SDK finishes its asynchronous
+  // initialization. Every ad loader awaits the shared initialization future.
   runApp(const AqimApp());
+
+  // Start the required per-launch UMP consent refresh as soon as a Flutter
+  // frame exists. Do this independently of Ads SDK initialization so a slow
+  // SDK bootstrap cannot postpone a required privacy message.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(AdConsentManager.instance.initialize());
+  });
+
+  // Initialize the Mobile Ads SDK in parallel without blocking first frame.
+  unawaited(AdSdkInitializer.ensureInitialized().then((initialized) {
+    if (initialized) AppInterstitialAd.preload();
+  }));
+
   WidgetsBinding.instance.addPostFrameCallback((_) {
     NotificationService.instance.init();
   });

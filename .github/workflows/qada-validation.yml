@@ -42,5 +42,13 @@ jobs:
       - name: Flutter Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
+      - name: Prepare assets required by Flutter test bundling
+        run: |
+          python3 scripts/download_tanzil_uthmani.py
+          mkdir -p assets/quran
+          if [ ! -f assets/quran/warsh.json ]; then
+            printf '{"testFixtureOnly":true}' > assets/quran/warsh.json
+          fi
+
       - name: Flutter Tests
         run: flutter test test/qada_estimator_test.dart test/qada_prayer_tracker_test.dart test/qada_daily_plan_test.dart test/qada_prayer_screen_test.dart test/qada_home_card_test.dart test/missed_prayer_qada_integration_test.dart

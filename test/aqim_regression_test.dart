@@ -81,6 +81,19 @@ void main() {
       }
     });
 
+    test('prayer-time refresh never requests notification permission', () {
+      final source = File('lib/state/app_state.dart').readAsStringSync();
+      final start = source.indexOf('Future<void> loadPrayerTimes()');
+      final end = source.indexOf('Future<void> refreshNotificationStatus()', start);
+
+      expect(start, greaterThanOrEqualTo(0));
+      expect(end, greaterThan(start));
+      final refreshMethod = source.substring(start, end);
+      expect(refreshMethod, isNot(contains('requestNotificationsPermission()')));
+      expect(refreshMethod, contains('notificationsPermissionGranted'));
+      expect(refreshMethod, contains('scheduleAllForToday'));
+    });
+
     test('startup location refresh never requests permission implicitly', () {
       final source = File('lib/services/location_service.dart')
           .readAsStringSync();

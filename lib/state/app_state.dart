@@ -56,7 +56,8 @@ class AppState extends ChangeNotifier {
 
   Prayer? get nextPrayer {
     final times = realTimes;
-    if (times != null) {
+    if (times == null) return null;
+    {
       final now = DateTime.now();
       for (final p in activePrayers) {
         final status = todayStatus[p];
@@ -72,7 +73,7 @@ class AppState extends ChangeNotifier {
     for (final p in activePrayers) {
       if (todayStatus[p] == PrayerStatus.upcoming) return p;
     }
-    return Prayer.fajr;
+    return null;
   }
 
   DateTime? get nextPrayerTime {
@@ -96,7 +97,7 @@ class AppState extends ChangeNotifier {
 
   String displayTimeFor(Prayer p) {
     final real = realTimes?[p];
-    if (real == null) return p.mockTime;
+    if (real == null) return '--:--';
     final hh = real.hour.toString().padLeft(2, '0');
     final mm = real.minute.toString().padLeft(2, '0');
     return '$hh:$mm';
@@ -434,14 +435,7 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  DateTime? _timeFor(Prayer p) {
-    final t = realTimes?[p];
-    if (t != null) return t;
-    final parts = p.mockTime.split(':');
-    final now = DateTime.now();
-    return DateTime(
-        now.year, now.month, now.day, int.parse(parts[0]), int.parse(parts[1]));
-  }
+  DateTime? _timeFor(Prayer p) => realTimes?[p];
 
   void _recomputeUpcoming() {
     final now = DateTime.now();

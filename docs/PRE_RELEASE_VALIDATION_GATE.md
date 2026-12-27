@@ -27,6 +27,7 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Verify opening pages 1–2 are fitted as single printed pages without clipping ornaments or misaligning ayah hit regions; tap the first, middle, and last ayah regions and confirm the correct surah/ayah
 - [ ] Verify SVG fit, ayah tap/long-press mapping, reciter selection, audio, search, and surah navigation
 - [ ] Verify first-download behavior, offline reopen, text fallback, corrupt-cache recovery, and retry
+- [ ] Verify automated Mushaf cache recovery tests: malformed SVG/metadata, riwaya-separated cache paths, concurrent same-page request coalescing, failed-write cleanup, and offline fallback.
 
 ## Qada and privacy
 - [ ] Verify lifetime balances for all five prayers, editing, undo, and persistence
@@ -41,10 +42,11 @@ This checklist applies to the final signed release candidate. Automated success 
 - [ ] Confirm the Warsh data version matches the reviewed Quranpedia release and its provenance is recorded
 - [ ] Confirm qada records are not transmitted by the qada feature
 - [ ] Reconcile the privacy policy and Play Data safety form with actual location, ads, UMP, and network behavior
+- [ ] Run privacy disclosure contract tests for AlAdhan, Nominatim, Overpass, and saved-coordinate behavior after permission revocation in Arabic, English, and French.
 
 ## Monetization and acquisition
 
-- [ ] Upgrade `google_mobile_ads` from the committed 5.3.1 plugin line (deprecated by Google on 2026-02-17; currently listed sunset window Q2 2027) to a supported release; preserve the existing AdMob application ID, ad-unit IDs, placements, and frequency, then re-verify the exact transitive SDK versions in the final AAB.
+- [ ] Verify the committed `google_mobile_ads 9.3.0` and Kotlin Gradle Plugin `2.3.21` lock/configuration in the final exact-head AAB; confirm Android Google Mobile Ads SDK `25.5.0`, UMP `4.0.0`, and unchanged AdMob application ID, ad-unit IDs, placements, and request frequency.
 - [ ] Test UMP accept, decline, revoke, and privacy-options flows in EEA/UK/Switzerland test geography
 - [ ] Confirm existing AdMob IDs and placements are unchanged and no intrusive ads appear in prayer/Quran flows
 - [ ] Review Arabic and English store listing text, localized screenshots, and release notes against the shipped build
@@ -62,6 +64,14 @@ Code may be merged into `main` only after the consolidated integration branch pa
 ## Historical CI artifact — not the current release candidate
 
 The successful artifact from commit `f32221160afade4bf25a066c074315e484c7252e` and workflow [50897078517](https://github.com/bdssmdkacem-dot/aqim/actions/runs/50897078517) is retained for traceability only. Later app/test and policy commits changed the branch head, so this APK must not be used as final-release evidence.
+
+## Consolidated pre-merge regression coverage
+
+- [ ] Confirm onboarding completion persists before the root gate changes, and retry remains available if persistence fails.
+- [ ] Confirm startup location reads never request location permission and prayer-time refresh never requests notification permission.
+- [ ] Confirm explicit notification permission grant triggers prayer-alert rescheduling.
+- [ ] Confirm no mock prayer times or false next-prayer label appear when no valid location/times are available.
+- [ ] Confirm first-frame rendering does not await Mobile Ads SDK; UMP refresh begins after first frame; banner/interstitial requests await both SDK readiness and UMP consent.
 
 ## Consolidated commercial-readiness integration — 2026-12-27
 

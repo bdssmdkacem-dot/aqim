@@ -210,9 +210,7 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
     setState(() => _saving = true);
     try {
       final tracker = QadaPrayerTracker(_preferences!);
-      for (final prayer in QadaPrayer.values) {
-        await tracker.setRemaining(prayer, estimate[prayer]!);
-      }
+      await tracker.setRemainingBalances(estimate);
       if (!mounted) return;
       _message('تم اعتماد الأرصدة. يمكنك متابعة التقدم من صفحة قضاء الصلوات.');
       Navigator.of(context).pop(true);

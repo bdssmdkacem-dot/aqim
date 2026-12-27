@@ -19,6 +19,9 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
   DateTime? _obligationDate;
   bool _useObligationDate = false;
   final List<QadaEstimatePeriod> _periods = [];
+  final Map<QadaPrayer, int> _previouslyCompleted = {
+    for (final prayer in QadaPrayer.values) prayer: 0,
+  };
   Map<QadaPrayer, int>? _preview;
   bool _loading = true;
   bool _saving = false;
@@ -39,6 +42,9 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
       _obligationDate = profile?.obligationDate;
       _useObligationDate = profile?.obligationDate != null;
       _periods.addAll(profile?.periods ?? const []);
+      for (final prayer in QadaPrayer.values) {
+        _previouslyCompleted[prayer] = profile?.previouslyCompleted[prayer] ?? 0;
+      }
       _loading = false;
     });
   }
@@ -149,6 +155,7 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
         pubertyDate: puberty,
         obligationDate: _useObligationDate ? _obligationDate : null,
         periods: List.unmodifiable(_periods),
+        previouslyCompleted: Map.unmodifiable(_previouslyCompleted),
       );
       final estimate = profile.calculate(through: end);
       await profile.save(_preferences!);
@@ -196,6 +203,61 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
     }
   }
 
+  Future<void> _editPreviouslyCompleted(QadaPrayer prayer) async {
+    final estimated = _preview?[prayer];
+    if (estimated == null) return;
+    final controller = TextEditingController(
+      text: '${_previouslyCompleted[prayer] ?? 0}',
+    );
+    final value = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surfaceDark,
+        title: Text('ما سبق قضاؤه من صلاة ${prayer.arabicName}'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: 'عدد الصلوات التي قضيتها قبل استخدام أقم',
+            helperText: 'من 0 إلى $estimated صلاة.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final count = int.tryParse(controller.text.trim());
+              if (count == null || count < 0 || count > estimated) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  SnackBar(content: Text('أدخل عدداً من 0 إلى $estimated.')),
+                );
+                return;
+              }
+              Navigator.pop(dialogContext, count);
+            },
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null || !mounted) return;
+    setState(() => _previouslyCompleted[prayer] = value);
+    final puberty = _pubertyDate;
+    if (puberty != null && _preferences != null) {
+      await QadaEstimateProfile(
+        pubertyDate: puberty,
+        obligationDate: _useObligationDate ? _obligationDate : null,
+        periods: List.unmodifiable(_periods),
+        previouslyCompleted: Map.unmodifiable(_previouslyCompleted),
+      ).save(_preferences!);
+    }
+  }
+
   Future<void> _applyEstimate() async {
     final estimate = _preview;
     if (estimate == null || _preferences == null || _saving) return;
@@ -218,7 +280,13 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
     setState(() => _saving = true);
     try {
       final tracker = QadaPrayerTracker(_preferences!);
-      await tracker.setRemainingBalances(estimate);
+      final outstanding = <QadaPrayer, int>{
+        for (final prayer in QadaPrayer.values)
+          prayer: (estimate[prayer]! - (_previouslyCompleted[prayer] ?? 0))
+              .clamp(0, 1000000)
+              .toInt(),
+      };
+      await tracker.setRemainingBalances(outstanding);
       if (!mounted) return;
       _message('تم اعتماد الأرصدة. يمكنك متابعة التقدم من صفحة قضاء الصلوات.');
       Navigator.of(context).pop(true);
@@ -319,7 +387,7 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
                   const SizedBox(height: 18),
                   _sectionTitle('3. راجع التقدير قبل اعتماده'),
                   const Text(
-                    'هذه أرقام تقديرية مبنية على متوسطاتك المدخلة. عدّل الفترات ثم أعد الحساب إذا لم تكن الأرقام معبّرة عن واقعك.',
+                    'راجع إجمالي الفوات لكل فرض، ثم اطرح ما سبق قضاؤه قبل استخدام أقم. سيُعتمد المتبقي فقط، مع الاحتفاظ بما تسجله لاحقاً داخل التطبيق.',
                     style: TextStyle(color: AppColors.textMuted, height: 1.6, fontSize: 12),
                   ),
                   const SizedBox(height: 8),
@@ -327,10 +395,22 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text('صلاة ${prayer.arabicName}'),
+                      subtitle: Text(
+                        'التقدير: ${_preview![prayer]} • سبق قضاؤها: ${_previouslyCompleted[prayer] ?? 0}',
+                        style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                      ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('${_preview![prayer]} صلاة', style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800)),
+                          Text(
+                            '${(_preview![prayer]! - (_previouslyCompleted[prayer] ?? 0)).clamp(0, 1000000)} متبقية',
+                            style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800),
+                          ),
+                          IconButton(
+                            tooltip: 'تعديل ما سبق قضاؤه',
+                            onPressed: () => _editPreviouslyCompleted(prayer),
+                            icon: const Icon(Icons.history_rounded, size: 18),
+                          ),
                           IconButton(
                             tooltip: 'تعديل التقدير',
                             onPressed: () => _editEstimate(prayer),

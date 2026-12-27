@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -129,15 +130,22 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     if (_finishing) return;
     setState(() => _finishing = true);
 
-    // AppState changes onboardingComplete and notifies the root gate before
-    // persisting the flag. The root gate then replaces onboarding with the
-    // real MainShell; no second Navigator route is pushed from this screen.
     try {
-      await state.completeOnboarding().timeout(const Duration(seconds: 3));
-    } catch (error) {
-      // Navigation has already happened. Keep the in-memory session usable
-      // even if Android's preference write is slow or temporarily unavailable.
-      debugPrint('Onboarding preference persistence: $error');
+      // Optional permissions, GPS, network, and notification scheduling must
+      // never block entry. AppState publishes completion only after the local
+      // preference write succeeds; the root gate then enters MainShell.
+      await state.completeOnboarding();
+      unawaited(state.markBatteryPromptShown().catchError((error, stackTrace) {
+        debugPrint('Aqim battery prompt state save failed: $error');
+      }));
+    } catch (error, stackTrace) {
+      debugPrint('Aqim onboarding completion failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (!mounted) return;
+      setState(() => _finishing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذّر حفظ الإعدادات. حاول مرة أخرى.')),
+      );
     }
   }
 

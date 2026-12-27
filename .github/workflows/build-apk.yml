@@ -48,9 +48,6 @@ jobs:
       - name: Download and verify Tanzil Uthmani Quran
         run: python3 scripts/download_tanzil_uthmani.py
 
-      - name: Prepare compact offline Warsh Quran text
-        run: python3 scripts/download_warsh_quran.py
-
       - name: Set up Java 17
         uses: actions/setup-java@v5
         with:
@@ -143,6 +140,9 @@ jobs:
 
       - name: Flutter Test
         run: flutter test
+
+      - name: Prepare compact offline Warsh Quran text
+        run: python3 scripts/download_warsh_quran.py
 
       - name: Verify lightweight Quran assets
         run: |

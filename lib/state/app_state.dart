@@ -299,7 +299,7 @@ class AppState extends ChangeNotifier {
     await _prefs.setBool('battery_prompt_shown', true);
   }
 
-  Future<void> init() async {
+  Future<void> init({bool loadPrayerTimesOnStartup = true}) async {
     _prefs = await SharedPreferences.getInstance();
     onboardingComplete = _prefs.getBool('ob_complete') ?? false;
     currentWeek = _prefs.getInt('week') ?? 1;
@@ -382,7 +382,9 @@ class AppState extends ChangeNotifier {
     ready = true;
     _startClock();
     notifyListeners();
-    unawaited(loadPrayerTimes());
+    if (loadPrayerTimesOnStartup) {
+      unawaited(loadPrayerTimes());
+    }
   }
 
   void _startClock() {
@@ -528,13 +530,14 @@ class AppState extends ChangeNotifier {
         missTally.entries.map((e) => '${e.key.name}:${e.value}').toList());
   }
 
-  Future<void> completeOnboarding() {
-    // Publish completion immediately so the root gate can enter MainShell.
-    // Persistence is still awaited by the caller, but it can never hold the
-    // navigation transition hostage.
+  Future<void> completeOnboarding() async {
+    // Persist first: a failed local write must leave the retry path available.
+    final saved = await _prefs.setBool('ob_complete', true);
+    if (!saved) {
+      throw StateError('Could not persist onboarding completion.');
+    }
     onboardingComplete = true;
     notifyListeners();
-    return _prefs.setBool('ob_complete', true);
   }
 
   void _persistDailyHistory() {

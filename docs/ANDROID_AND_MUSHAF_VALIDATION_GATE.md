@@ -1,15 +1,13 @@
 # Android device and Mushaf visual validation gate
 
 Status: **not yet executed on a physical device**.
-Scope: PR #27, current release candidate only. This checklist is an evidence gate, not a declaration that the app has passed.
+Scope: the Hafs/Warsh Mushaf base merged through PR #27 and the consolidated release candidate in PR #38. This checklist is an evidence gate, not a declaration that the app has passed.
 
 ## Exact candidate
 
-- PR: https://github.com/bdssmdkacem-dot/aqim/pull/27
-- CI head that passed: `f32221160afade4bf25a066c074315e484c7252e`
-- CI run: https://github.com/bdssmdkacem-dot/aqim/actions/runs/50897078517
-- Artifact: `aqim-release` (AAB + universal APK; GitHub Actions artifact, expires 2027-03-21).
-- Install/test APK from this exact run. If the branch head changes, do not use an older APK as evidence for the new head.
+- Base PR: [#27](https://github.com/bdssmdkacem-dot/aqim/pull/27), merged on 2026-12-22 at `78a5f9bf4324bef719d731538e411489b7db2c17`.
+- Current consolidated candidate PR: [#38](https://github.com/bdssmdkacem-dot/aqim/pull/38).
+- Do not use the historical PR #27 artifact as evidence for the current candidate. Install/test only the exact signed APK from the successful final-head CI run for PR #38 after merge.
 
 ## 1. Physical Android test matrix
 
@@ -74,7 +72,7 @@ Do not mark a test as passed from source inspection or Flutter unit tests. Sourc
 
 ## 4. Release gate
 
-PR #27 remains draft and unmerged until:
+PR #27 is merged, but its device and visual acceptance remains open. The current consolidated code candidate must pass the following before production:
 - CI is green on the exact candidate head.
 - A01–A14 have real-device evidence, with any OEM-specific limitations documented.
 - Hafs and Warsh visual samples pass, including offline cache behavior and ayah hit-testing.
@@ -92,4 +90,4 @@ PR #27 remains draft and unmerged until:
 
 ## Warsh dataset reproducibility note
 
-The live Quranpedia dump's `license.version` advanced again on 2026-12-22. The official `manifest.json` reports version `2026-12-22`, generated at `2026-12-22T11:59:07+00:00`. The build script is pinned to that exact manifest version and then requires the downloaded Mushaf 4 dump's own `license.version` to match it. It still validates all 114 surahs and complete 604-page coverage before producing the compact offline asset. This is a deliberate source-version pin, not an automatic accept-any-version rule. Any later manifest version change must be reviewed and pinned explicitly before a release build can proceed.
+The live Quranpedia dump's `license.version` advanced to `2026-12-27`. The official `manifest.json` reports version `2026-12-27`, generated at `2026-12-27T03:32:04+00:00`, and the matching official `LICENSE.md` is version `2026-12-27`. The build script is pinned to that exact manifest version and requires the downloaded Mushaf 4 dump's own `license.version` to match it. It still validates all 114 surahs and complete 604-page coverage before producing the compact offline asset. This is a deliberate source-version pin, not an automatic accept-any-version rule. Any later manifest version change must be reviewed and pinned explicitly before a release build can proceed.

@@ -26,6 +26,14 @@ void main() {
       expect(state.todayStatus.values, everyElement(PrayerStatus.pending));
     });
 
+    test('missing location never displays placeholder prayer times', () {
+      final state = AppState();
+
+      expect(state.nextPrayer, isNull);
+      expect(state.nextPrayerTime, isNull);
+      expect(state.displayTimeFor(Prayer.fajr), '--:--');
+    });
+
     test('offline prayer times return five ordered local times', () {
       final times = OfflinePrayerTimesService.calculateForDate(
         date: DateTime(2026, 9, 7),

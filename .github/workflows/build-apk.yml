@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - integration/commercial-readiness-dec-2026
       - master
       - feat/quran-text-warsh
       - feat/quran-visual-identity

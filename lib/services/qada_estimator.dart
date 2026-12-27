@@ -77,7 +77,7 @@ class QadaEstimateProfile {
   DateTime get effectiveStart => _day(obligationDate ?? pubertyDate);
 
   Map<QadaPrayer, int> calculate({DateTime? through}) {
-    final totals = {for (final p in QadaPrayer.values) p: 0};
+    final fractionalTotals = {for (final p in QadaPrayer.values) p: 0.0};
     final end = _day(through ?? DateTime.now());
     for (final period in periods) {
       final start = _day(period.start);
@@ -87,10 +87,11 @@ class QadaEstimateProfile {
           finish.isAfter(end)) {
         throw StateError('Invalid estimate period range.');
       }
-      final values = period.estimate();
       for (final prayer in QadaPrayer.values) {
-        totals[prayer] = (totals[prayer]! + values[prayer]!)
-            .clamp(0, 1000000).toInt();
+        final missedPerWeek =
+            (period.missedPerWeek[prayer] ?? 0).clamp(0, 7).toInt();
+        fractionalTotals[prayer] =
+            fractionalTotals[prayer]! + period.countableDays * missedPerWeek / 7;
       }
     }
     final sorted = [...periods]..sort((a, b) => a.start.compareTo(b.start));
@@ -99,7 +100,10 @@ class QadaEstimateProfile {
         throw StateError('Estimate periods must not overlap.');
       }
     }
-    return totals;
+    return {
+      for (final prayer in QadaPrayer.values)
+        prayer: fractionalTotals[prayer]!.round().clamp(0, 1000000).toInt(),
+    };
   }
 
   Map<String, Object?> toJson() => {

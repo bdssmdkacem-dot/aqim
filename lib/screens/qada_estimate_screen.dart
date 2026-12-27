@@ -126,7 +126,7 @@ class _QadaEstimateScreenState extends State<QadaEstimateScreen> {
       _message('أدخل تاريخ البلوغ للمتابعة.');
       return;
     }
-    final start = _day(_useObligationDate ? (_obligationDate ?? puberty) : puberty);
+    if (_useObligationDate && _obligationDate == null) {\n      _message('حدد تاريخ بداية وجوب الصلاة البديل أو أوقف هذا الخيار.');\n      return;\n    }\n    final start = _day(_useObligationDate ? _obligationDate! : puberty);
     final end = _day(DateTime.now());
     if (start.isAfter(end)) {
       _message('تاريخ بداية الوجوب لا يمكن أن يكون في المستقبل.');

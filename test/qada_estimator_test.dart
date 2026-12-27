@@ -36,6 +36,25 @@ void main() {
     expect(result[QadaPrayer.isha], 7);
   });
 
+  test('rounds only after summing adjacent estimate periods', () {
+    final profile = QadaEstimateProfile(
+      pubertyDate: DateTime(2024, 1, 1),
+      periods: [
+        for (var day = 1; day <= 7; day++)
+          QadaEstimatePeriod(
+            start: DateTime(2024, 1, day),
+            end: DateTime(2024, 1, day),
+            missedPerWeek: {QadaPrayer.fajr: 1},
+          ),
+      ],
+    );
+
+    expect(
+      profile.calculate(through: DateTime(2024, 1, 7))[QadaPrayer.fajr],
+      1,
+    );
+  });
+
   test('exempt days are excluded from countable days', () {
     final period = QadaEstimatePeriod(
       start: DateTime(2024, 1, 1),

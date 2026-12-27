@@ -29,7 +29,7 @@ class QadaEstimatePeriod {
                       (missedPerWeek[prayer] ?? 0) /
                       7)
                   .round())
-              .clamp(0, 1000000),
+              .clamp(0, 1000000).toInt(),
       };
 
   Map<String, Object> toJson() => {
@@ -47,14 +47,14 @@ class QadaEstimatePeriod {
     final rates = <QadaPrayer, int>{};
     for (final prayer in QadaPrayer.values) {
       final rate = rawRates is Map ? rawRates[prayer.name] : null;
-      rates[prayer] = rate is num ? rate.toInt().clamp(0, 7) : 0;
+      rates[prayer] = rate is num ? rate.toInt().clamp(0, 7).toInt() : 0;
     }
     return QadaEstimatePeriod(
       start: _parseDate(value['start']),
       end: _parseDate(value['end']),
       missedPerWeek: rates,
       exemptDays: value['exemptDays'] is num
-          ? (value['exemptDays'] as num).toInt().clamp(0, 1000000)
+          ? (value['exemptDays'] as num).toInt().clamp(0, 1000000).toInt()
           : 0,
     );
   }
@@ -88,7 +88,7 @@ class QadaEstimateProfile {
       final values = period.estimate();
       for (final prayer in QadaPrayer.values) {
         totals[prayer] = (totals[prayer]! + values[prayer]!)
-            .clamp(0, 1000000);
+            .clamp(0, 1000000).toInt();
       }
     }
     final sorted = [...periods]..sort((a, b) => a.start.compareTo(b.start));

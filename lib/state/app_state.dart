@@ -57,23 +57,15 @@ class AppState extends ChangeNotifier {
   Prayer? get nextPrayer {
     final times = realTimes;
     if (times == null) return null;
-    {
-      final now = DateTime.now();
-      for (final p in activePrayers) {
-        final status = todayStatus[p];
-        final time = times[p];
-        // A persisted 'missed' status must never hide a prayer whose actual
-        // time is still in the future. The clock is the source of truth for
-        // deciding which prayer is next; only a completed prayer is excluded.
-        if (time == null || status == PrayerStatus.done) continue;
-        if (time.isAfter(now)) return p;
-      }
-      return Prayer.fajr;
+
+    final now = DateTime.now();
+    for (final prayer in activePrayers) {
+      final time = times[prayer];
+      if (time == null || todayStatus[prayer] == PrayerStatus.done) continue;
+      if (time.isAfter(now)) return prayer;
     }
-    for (final p in activePrayers) {
-      if (todayStatus[p] == PrayerStatus.upcoming) return p;
-    }
-    return null;
+    // All today's prayers have passed; Fajr is the next prayer tomorrow.
+    return Prayer.fajr;
   }
 
   DateTime? get nextPrayerTime {

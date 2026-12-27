@@ -21,7 +21,7 @@ class QadaEstimatePeriod {
   int get calendarDays => DateTime(end.year, end.month, end.day)
       .difference(DateTime(start.year, start.month, start.day)).inDays + 1;
 
-  int get countableDays => (calendarDays - exemptDays).clamp(0, calendarDays);
+  int get countableDays => (calendarDays - exemptDays).clamp(0, calendarDays).toInt();
 
   Map<QadaPrayer, int> estimate() => {
         for (final prayer in QadaPrayer.values)

@@ -279,4 +279,15 @@ void main() {
     expect(preferences.getString(QadaPrayerTracker.storageKeyV2), corrupt);
   });
 
+
+  test('serializes duplicate writes from separate tracker instances', () async {
+    final missedAt = DateTime(2026, 12, 28, 8);
+    final secondTracker = QadaPrayerTracker(preferences);
+    await Future.wait([
+      tracker.recordMissed(QadaPrayer.isha, missedAt: missedAt),
+      secondTracker.recordMissed(QadaPrayer.isha, missedAt: missedAt),
+    ]);
+    expect(tracker.load().prayers[QadaPrayer.isha]!.total, 1);
+  });
+
 }

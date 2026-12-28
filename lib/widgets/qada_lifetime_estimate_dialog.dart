@@ -6,10 +6,12 @@ import '../theme/app_theme.dart';
 Future<QadaLifetimeEstimate?> showQadaLifetimeEstimateDialog(
   BuildContext context, {
   DateTime? now,
+  DateTime? initialStartDate,
+  int initialExcludedDays = 0,
 }) async {
   final today = now ?? DateTime.now();
-  DateTime? startDate;
-  final excludedController = TextEditingController(text: '0');
+  DateTime? startDate = initialStartDate;
+  final excludedController = TextEditingController(text: initialExcludedDays.toString());
   final formKey = GlobalKey<FormState>();
 
   try {
@@ -35,7 +37,7 @@ Future<QadaLifetimeEstimate?> showQadaLifetimeEstimateDialog(
                     onPressed: () async {
                       final selected = await showDatePicker(
                         context: context,
-                        initialDate: startDate ?? DateTime(today.year - 1, today.month, today.day),
+                        initialDate: startDate ?? DateTime(today.year, today.month, today.day),
                         firstDate: DateTime(1900),
                         lastDate: DateTime(today.year, today.month, today.day),
                         helpText: 'اختر بداية وجوب الصلاة',

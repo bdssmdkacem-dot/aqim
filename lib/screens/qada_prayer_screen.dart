@@ -33,9 +33,8 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
       final tracker = QadaPrayerTracker(preferences);
       final dailyPlan = QadaDailyPlan.load(preferences);
 
-      // Consolidate legacy storage before presenting balances or reminders.
-      await tracker.migrate();
-      await dailyPlan.migrate(preferences);
+      // Read legacy or consolidated values immediately. The first write performs
+      // the migration, so opening this screen never waits on storage rewrites.
       final snapshot = tracker.load();
 
       if (!mounted) return;

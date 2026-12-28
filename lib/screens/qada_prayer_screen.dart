@@ -3,8 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/notification_service.dart';
 import '../services/qada_daily_plan.dart';
+import '../services/qada_lifetime_estimate.dart';
 import '../services/qada_prayer_tracker.dart';
 import '../theme/app_theme.dart';
+import '../widgets/qada_lifetime_estimate_dialog.dart';
 
 class QadaPrayerScreen extends StatefulWidget {
   const QadaPrayerScreen({super.key});
@@ -165,6 +167,58 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
     }
   }
 
+  Future<void> _estimateLifetimeBalance() async {
+    final estimate = await showQadaLifetimeEstimateDialog(context);
+    if (!mounted || estimate == null || _tracker == null || _preferences == null) {
+      return;
+    }
+
+    final balances = estimate.balances;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surfaceDark,
+        title: const Text('تأكيد تحديث أرصدة القضاء'),
+        content: Text(
+          'الفترة المختارة: ${estimate.elapsedDays} يوماً. '
+          'الأيام المستثناة: ${estimate.excludedDays}. '
+          'سيصبح الرصيد التقديري لكل فرض ${estimate.estimatedPerPrayer} صلاة. '
+          'سيُستبدل الرصيد المتبقي الحالي لكل الفروض الخمسة بهذا التقدير، '
+          'مع الاحتفاظ بعدد الصلوات التي سجلت قضاءها وسجل الإنجاز. '
+          'يمكنك بعد ذلك تعديل كل فرض بشكل مستقل.',
+          style: const TextStyle(height: 1.6),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('مراجعة لاحقاً'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('اعتماد التقدير'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+
+    setState(() => _saving = true);
+    try {
+      final snapshot = await _tracker!.setRemainingForAll(balances);
+      await estimate.save(_preferences!);
+      if (mounted) setState(() => _snapshot = snapshot);
+      await _syncDailyReminder(snapshot: snapshot);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذّر تحديث أرصدة القضاء. لم يتم اعتماد التقدير.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _editRemaining(QadaPrayer prayer) async {
     final current = _snapshot.prayers[prayer]!;
     final value = await showDialog<int>(
@@ -194,6 +248,12 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
               const SizedBox(height: 12),
               _dailyPlanCard(),
               const SizedBox(height: 18),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : _estimateLifetimeBalance,
+                icon: const Icon(Icons.calculate_outlined),
+                label: const Text('حساب الرصيد من تاريخ بداية وجوب الصلاة'),
+              ),
+              const SizedBox(height: 8),
               Text('رصيد القضاء المتبقي منذ بدء وجوب الصلاة', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 6),
               const Text('أدخل الرصيد المتراكم قبل بدء استخدام أقم لكل فرض، بعد طرح ما سبق أن قضيته. عند تسجيل صلاة فائتة، يمكنك اختيار إضافتها إلى رصيد القضاء أو تسجيل الفوات فقط. ويخصم أقم ما أضفته عند تسجيل قضائه. يمكنك تعديل الأعداد والتراجع عن التسجيلات.', style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.6)),

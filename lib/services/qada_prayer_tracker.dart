@@ -136,6 +136,31 @@ class QadaPrayerTracker {
     return _save(QadaSnapshot(prayers: updated, events: snapshot.events));
   }
 
+  /// Replaces all five outstanding balances in one persisted snapshot.
+  /// Previously completed counts and completion history are preserved.
+  Future<QadaSnapshot> setRemainingForAll(
+    Map<QadaPrayer, int> remainingByPrayer,
+  ) async {
+    if (remainingByPrayer.length != QadaPrayer.values.length ||
+        QadaPrayer.values.any((prayer) => !remainingByPrayer.containsKey(prayer))) {
+      throw ArgumentError('A remaining balance is required for each obligatory prayer.');
+    }
+    final snapshot = load();
+    final updated = <QadaPrayer, QadaPrayerProgress>{};
+    for (final prayer in QadaPrayer.values) {
+      final remaining = remainingByPrayer[prayer]!;
+      final current = snapshot.prayers[prayer]!;
+      if (remaining < 0 || remaining > 1000000 - current.completed) {
+        throw ArgumentError.value(remaining, prayer.name, 'Invalid outstanding balance.');
+      }
+      updated[prayer] = QadaPrayerProgress(
+        total: current.completed + remaining,
+        completed: current.completed,
+      );
+    }
+    return _save(QadaSnapshot(prayers: updated, events: snapshot.events));
+  }
+
   String _missedEntryKey(QadaPrayer prayer, DateTime date) {
     final local = date.toLocal();
     final day = '${local.year.toString().padLeft(4, '0')}-'

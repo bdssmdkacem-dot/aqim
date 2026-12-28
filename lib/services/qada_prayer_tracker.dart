@@ -92,19 +92,21 @@ class QadaPrayerTracker {
   static const completedMissedStorageKey = '${storageKey}_completed_missed_v1';
 
   final SharedPreferences _preferences;
-  static Future<void> _writeQueue = Future<void>.value();
+  static final Expando<Future<void>> _writeQueues = Expando<Future<void>>();
 
   QadaPrayerTracker(this._preferences);
 
   Future<T> _exclusive<T>(Future<T> Function() action) {
     final completer = Completer<T>();
-    _writeQueue = _writeQueue.then((_) async {
+    final previous = _writeQueues[_preferences] ?? Future<void>.value();
+    final next = previous.then((_) async {
       try {
         completer.complete(await action());
       } catch (error, stackTrace) {
         completer.completeError(error, stackTrace);
       }
     });
+    _writeQueues[_preferences] = next;
     return completer.future;
   }
 

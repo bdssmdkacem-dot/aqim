@@ -189,14 +189,26 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   }
 
   Future<void> _estimateLifetimeBalance() async {
-    final savedStartDate = DateTime.tryParse(
-      _preferences?.getString(QadaLifetimeEstimate.startDateKey) ?? '',
-    );
+    QadaLifetimeEstimate? savedEstimate;
+    try {
+      savedEstimate = QadaLifetimeEstimate.load(
+        _preferences!,
+        endDate: DateTime.now(),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تعذّرت قراءة إعدادات التقدير المحفوظة؛ لم يتم تغيير رصيد القضاء.'),
+          ),
+        );
+      }
+      return;
+    }
     final estimate = await showQadaLifetimeEstimateDialog(
       context,
-      initialStartDate: savedStartDate,
-      initialExcludedDays:
-          _preferences?.getInt(QadaLifetimeEstimate.excludedDaysKey) ?? 0,
+      initialStartDate: savedEstimate?.startDate,
+      initialExcludedDays: savedEstimate?.excludedDays ?? 0,
     );
     if (!mounted || estimate == null || _tracker == null || _preferences == null) {
       return;
@@ -233,14 +245,18 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
 
     setState(() => _saving = true);
     try {
-      final snapshot = await _tracker!.setRemainingForAll(balances);
+      // Save the user's inputs first. If the balance write fails, no qada
+      // balance has been changed and the chosen inputs remain available to retry.
       await estimate.save(_preferences!);
+      final snapshot = await _tracker!.setRemainingForAll(balances);
       if (mounted) setState(() => _snapshot = snapshot);
       await _syncDailyReminder(snapshot: snapshot);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذّر تحديث أرصدة القضاء. لم يتم اعتماد التقدير.')),
+          const SnackBar(
+            content: Text('تعذّر تحديث أرصدة القضاء. بقيت إعدادات التقدير محفوظة ويمكن إعادة المحاولة.'),
+          ),
         );
       }
     } finally {

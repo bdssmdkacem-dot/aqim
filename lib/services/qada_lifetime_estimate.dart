@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'qada_prayer_tracker.dart';
@@ -36,12 +38,71 @@ class QadaLifetimeEstimate {
     for (final prayer in QadaPrayer.values) prayer: estimatedPerPrayer,
   };
 
+  static const storageKeyV2 = 'aqim_qada_lifetime_estimate_v2';
   static const startDateKey = 'aqim_qada_estimate_start_date_v1';
   static const excludedDaysKey = 'aqim_qada_estimate_excluded_days_v1';
 
+  /// Reads the consolidated estimate, or legacy inputs without deleting them.
+  /// A malformed v2 value is surfaced rather than silently replaced.
+  static QadaLifetimeEstimate? load(
+    SharedPreferences preferences, {
+    required DateTime endDate,
+  }) {
+    final raw = preferences.getString(storageKeyV2);
+    if (raw != null && raw.isNotEmpty) {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic> || decoded['version'] != 2) {
+        throw const FormatException('Invalid qada lifetime estimate storage.');
+      }
+      final start = DateTime.tryParse(decoded['startDate']?.toString() ?? '');
+      final excluded = decoded['excludedDays'];
+      if (start == null || excluded is! int || excluded < 0) {
+        throw const FormatException('Invalid qada lifetime estimate values.');
+      }
+      return QadaLifetimeEstimate(
+        startDate: start,
+        endDate: endDate,
+        excludedDays: excluded,
+      );
+    }
+
+    final legacyStart = DateTime.tryParse(
+      preferences.getString(startDateKey) ?? '',
+    );
+    if (legacyStart == null) return null;
+    final legacyExcluded = preferences.getInt(excludedDaysKey) ?? 0;
+    if (legacyExcluded < 0) {
+      throw const FormatException('Invalid legacy qada lifetime estimate.');
+    }
+    return QadaLifetimeEstimate(
+      startDate: legacyStart,
+      endDate: endDate,
+      excludedDays: legacyExcluded,
+    );
+  }
+
+  /// Persists the estimate inputs as one preference value before removing
+  /// legacy keys, avoiding a partially saved date/excluded-days pair.
   Future<void> save(SharedPreferences preferences) async {
-    await preferences.setString(startDateKey, _dateKey(startDate));
-    await preferences.setInt(excludedDaysKey, excludedDays);
+    final days = elapsedDays;
+    if (excludedDays < 0 || excludedDays > days) {
+      throw ArgumentError.value(
+        excludedDays,
+        'excludedDays',
+        'Must be between 0 and elapsed days',
+      );
+    }
+    final saved = await preferences.setString(
+      storageKeyV2,
+      jsonEncode({
+        'version': 2,
+        'startDate': _dateKey(startDate),
+        'excludedDays': excludedDays,
+      }),
+    );
+    if (!saved) throw StateError('Unable to persist qada estimate inputs.');
+    await preferences.remove(startDateKey);
+    await preferences.remove(excludedDaysKey);
   }
 
   static String _dateKey(DateTime date) =>

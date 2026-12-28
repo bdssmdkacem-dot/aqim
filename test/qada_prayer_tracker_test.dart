@@ -181,4 +181,37 @@ void main() {
     expect(restored.events, hasLength(1));
   });
 
+  test('updates all five estimated balances atomically and preserves completed history', () async {
+    await tracker.setRemaining(QadaPrayer.fajr, 9);
+    await tracker.markCompleted(
+      QadaPrayer.fajr,
+      completedAt: DateTime.utc(2026, 12, 1),
+    );
+
+    final updated = await tracker.setRemainingForAll({
+      for (final prayer in QadaPrayer.values) prayer: 12,
+    });
+
+    expect(updated.prayers.values.map((item) => item.remaining), everyElement(12));
+    expect(updated.prayers[QadaPrayer.fajr]!.completed, 1);
+    expect(updated.prayers[QadaPrayer.fajr]!.total, 13);
+    expect(updated.events, hasLength(1));
+  });
+
+  test('rejects incomplete or invalid all-prayer balance updates without mutation', () async {
+    await tracker.setRemaining(QadaPrayer.fajr, 4);
+    await expectLater(
+      tracker.setRemainingForAll({QadaPrayer.fajr: 10}),
+      throwsArgumentError,
+    );
+    await expectLater(
+      tracker.setRemainingForAll({
+        for (final prayer in QadaPrayer.values)
+          prayer: prayer == QadaPrayer.isha ? -1 : 10,
+      }),
+      throwsArgumentError,
+    );
+    expect(tracker.load().prayers[QadaPrayer.fajr]!.remaining, 4);
+  });
+
 }

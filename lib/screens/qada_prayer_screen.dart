@@ -20,6 +20,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   QadaDailyPlan _dailyPlan = const QadaDailyPlan();
   QadaSnapshot _snapshot = QadaSnapshot.empty();
   bool _loading = true;
+  bool _loadError = false;
   bool _saving = false;
   bool _dailyReminderSyncFailed = false;
 
@@ -27,13 +28,34 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
-    final preferences = await SharedPreferences.getInstance();
-    final tracker = QadaPrayerTracker(preferences);
-    final dailyPlan = QadaDailyPlan.load(preferences);
-    if (!mounted) return;
-    final snapshot = tracker.load();
-    setState(() { _preferences = preferences; _tracker = tracker; _dailyPlan = dailyPlan; _snapshot = snapshot; _loading = false; });
-    await _syncDailyReminder(plan: dailyPlan, snapshot: snapshot);
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final tracker = QadaPrayerTracker(preferences);
+      final dailyPlan = QadaDailyPlan.load(preferences);
+
+      // Consolidate legacy storage before presenting balances or reminders.
+      await tracker.migrate();
+      await dailyPlan.migrate(preferences);
+      final snapshot = tracker.load();
+
+      if (!mounted) return;
+      setState(() {
+        _preferences = preferences;
+        _tracker = tracker;
+        _dailyPlan = dailyPlan;
+        _snapshot = snapshot;
+        _loading = false;
+        _loadError = false;
+      });
+      await _syncDailyReminder(plan: dailyPlan, snapshot: snapshot);
+    } catch (_) {
+      // Never replace unreadable user data with an empty balance.
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = true;
+      });
+    }
   }
 
   Future<void> _run(Future<QadaSnapshot> Function() action) async {
@@ -249,7 +271,37 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
       appBar: AppBar(title: const Text('قضاء الصلوات')),
       body: _loading
         ? const Center(child: CircularProgressIndicator(color: AppColors.gold))
-        : ListView(
+        : _loadError
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.warning_amber_rounded, color: AppColors.ember, size: 36),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'تعذّرت قراءة بيانات القضاء أو خطته. لم يستبدل أقم رصيدك ببيانات فارغة؛ بيانات التخزين الأصلية ما زالت محفوظة.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColors.ivory, height: 1.6),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _loading = true;
+                            _loadError = false;
+                          });
+                          _load();
+                        },
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('إعادة المحاولة'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : ListView(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
             children: [
               _summaryCard(percent),

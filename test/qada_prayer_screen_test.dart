@@ -125,6 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
+    expect(find.text('6 متبقية'), findsOneWidget);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 1000));
     await tester.pumpAndSettle();
 
@@ -132,6 +133,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '2');
     await tester.tap(find.widgetWithText(FilledButton, 'حفظ الخطة'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
     expect(find.text('هدفك: 2 صلوات قضاء يومياً'), findsOneWidget);
@@ -176,10 +179,14 @@ void main() {
 
     await tester.tap(find.text('إيقاف مؤقت'));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
     expect(find.text('متوقفة مؤقتاً'), findsOneWidget);
     expect(find.text('الخطة متوقفة مؤقتاً. تقدمك محفوظ ويمكنك استئنافها متى أردت.'), findsOneWidget);
 
     await tester.tap(find.text('استئناف الخطة'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     expect(find.text('نشطة'), findsOneWidget);
     expect(tester.takeException(), isNull);

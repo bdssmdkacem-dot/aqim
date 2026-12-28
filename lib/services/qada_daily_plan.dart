@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'qada_prayer_tracker.dart';
@@ -5,8 +7,16 @@ import 'qada_prayer_tracker.dart';
 /// A gentle, opt-in daily target and reminder for the user's lifetime qada balance.
 class QadaDailyPlan {
   static const storageKey = 'aqim_qada_daily_plan_v1';
+  static const storageKeyV2 = 'aqim_qada_daily_plan_v2';
   static const minimumTarget = 1;
   static const maximumTarget = 100;
+
+  static const _legacyTarget = '${storageKey}_target';
+  static const _legacyEnabled = '${storageKey}_enabled';
+  static const _legacyPaused = '${storageKey}_paused';
+  static const _legacyReminderEnabled = '${storageKey}_reminder_enabled';
+  static const _legacyReminderHour = '${storageKey}_reminder_hour';
+  static const _legacyReminderMinute = '${storageKey}_reminder_minute';
 
   final int targetPerDay;
   final bool enabled;
@@ -25,37 +35,77 @@ class QadaDailyPlan {
   });
 
   factory QadaDailyPlan.load(SharedPreferences preferences) {
-    final target = preferences.getInt('${storageKey}_target') ?? 1;
-    final hour = preferences.getInt('${storageKey}_reminder_hour') ?? 20;
-    final minute = preferences.getInt('${storageKey}_reminder_minute') ?? 30;
+    final current = preferences.getString(storageKeyV2);
+    if (current != null && current.isNotEmpty) {
+      final decoded = jsonDecode(current);
+      if (decoded is! Map<String, dynamic> || decoded['version'] != 2) {
+        throw const FormatException('Invalid qada daily plan storage.');
+      }
+      return QadaDailyPlan(
+        targetPerDay: _boundedInt(decoded['targetPerDay'], 1, minimumTarget, maximumTarget),
+        enabled: _boolValue(decoded['enabled']),
+        paused: _boolValue(decoded['paused']),
+        reminderEnabled: _boolValue(decoded['reminderEnabled']),
+        reminderHour: _boundedInt(decoded['reminderHour'], 20, 0, 23),
+        reminderMinute: _boundedInt(decoded['reminderMinute'], 30, 0, 59),
+      );
+    }
+
+    // Read legacy keys without deleting them. migrate()/save() removes them
+    // only after the consolidated v2 value is persisted successfully.
     return QadaDailyPlan(
-      targetPerDay: target.clamp(minimumTarget, maximumTarget).toInt(),
-      enabled: preferences.getBool('${storageKey}_enabled') ?? false,
-      paused: preferences.getBool('${storageKey}_paused') ?? false,
-      reminderEnabled:
-          preferences.getBool('${storageKey}_reminder_enabled') ?? false,
-      reminderHour: hour.clamp(0, 23).toInt(),
-      reminderMinute: minute.clamp(0, 59).toInt(),
+      targetPerDay: (preferences.getInt(_legacyTarget) ?? 1)
+          .clamp(minimumTarget, maximumTarget)
+          .toInt(),
+      enabled: preferences.getBool(_legacyEnabled) ?? false,
+      paused: preferences.getBool(_legacyPaused) ?? false,
+      reminderEnabled: preferences.getBool(_legacyReminderEnabled) ?? false,
+      reminderHour: (preferences.getInt(_legacyReminderHour) ?? 20).clamp(0, 23).toInt(),
+      reminderMinute: (preferences.getInt(_legacyReminderMinute) ?? 30).clamp(0, 59).toInt(),
     );
   }
 
-  Future<void> save(SharedPreferences preferences) async {
-    await preferences.setInt('${storageKey}_target', targetPerDay);
-    await preferences.setBool('${storageKey}_enabled', enabled);
-    await preferences.setBool('${storageKey}_paused', paused);
-    await preferences.setBool(
-      '${storageKey}_reminder_enabled',
-      reminderEnabled,
-    );
-    await preferences.setInt(
-      '${storageKey}_reminder_hour',
-      reminderHour,
-    );
-    await preferences.setInt(
-      '${storageKey}_reminder_minute',
-      reminderMinute,
-    );
+  Future<void> migrate(SharedPreferences preferences) async {
+    if (preferences.getString(storageKeyV2) == null) {
+      await save(preferences);
+    }
   }
+
+  Future<void> save(SharedPreferences preferences) async {
+    if (targetPerDay < minimumTarget ||
+        targetPerDay > maximumTarget ||
+        reminderHour < 0 ||
+        reminderHour > 23 ||
+        reminderMinute < 0 ||
+        reminderMinute > 59) {
+      throw ArgumentError('Invalid qada daily plan settings.');
+    }
+    final payload = {
+      'version': 2,
+      'targetPerDay': targetPerDay,
+      'enabled': enabled,
+      'paused': paused,
+      'reminderEnabled': reminderEnabled,
+      'reminderHour': reminderHour,
+      'reminderMinute': reminderMinute,
+    };
+    final saved = await preferences.setString(storageKeyV2, jsonEncode(payload));
+    if (!saved) throw StateError('Unable to persist qada daily plan.');
+
+    await preferences.remove(_legacyTarget);
+    await preferences.remove(_legacyEnabled);
+    await preferences.remove(_legacyPaused);
+    await preferences.remove(_legacyReminderEnabled);
+    await preferences.remove(_legacyReminderHour);
+    await preferences.remove(_legacyReminderMinute);
+  }
+
+  static int _boundedInt(dynamic value, int fallback, int minimum, int maximum) {
+    if (value is! int) return fallback;
+    return value.clamp(minimum, maximum).toInt();
+  }
+
+  static bool _boolValue(dynamic value) => value is bool ? value : false;
 
   QadaDailyPlan copyWith({
     int? targetPerDay,

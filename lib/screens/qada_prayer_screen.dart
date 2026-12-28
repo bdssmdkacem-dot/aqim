@@ -190,10 +190,10 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
         content: Text(
           'الفترة المختارة: ${estimate.elapsedDays} يوماً. '
           'الأيام المستثناة: ${estimate.excludedDays}. '
-          'سيصبح الرصيد التقديري لكل فرض ${estimate.estimatedPerPrayer} صلاة. '
+          'سيصبح الرصيد المبدئي لكل فرض ${estimate.estimatedPerPrayer} صلاة (حد أعلى يفترض عدم أداء أي فرض خلال الأيام المحتسبة). '
           'سيُستبدل الرصيد المتبقي الحالي لكل الفروض الخمسة بهذا التقدير، '
           'مع الاحتفاظ بعدد الصلوات التي سجلت قضاءها وسجل الإنجاز. '
-          'يمكنك بعد ذلك تعديل كل فرض بشكل مستقل.',
+          'يجب مراجعة وتعديل رصيد كل فرض بحسب ما أديته فعلياً خلال تلك الفترة.',
           style: const TextStyle(height: 1.6),
         ),
         actions: [

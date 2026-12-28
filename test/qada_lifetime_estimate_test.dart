@@ -43,7 +43,7 @@ void main() {
     expect(() => estimate.estimatedPerPrayer, throwsArgumentError);
   });
 
-  test('persists the chosen estimate inputs locally', () async {
+  test('persists the chosen estimate inputs in one versioned value', () async {
     SharedPreferences.setMockInitialValues({});
     final preferences = await SharedPreferences.getInstance();
     final estimate = QadaLifetimeEstimate(
@@ -52,7 +52,60 @@ void main() {
       excludedDays: 30,
     );
     await estimate.save(preferences);
-    expect(preferences.getString(QadaLifetimeEstimate.startDateKey), '2010-05-06');
-    expect(preferences.getInt(QadaLifetimeEstimate.excludedDaysKey), 30);
+
+    expect(preferences.getString(QadaLifetimeEstimate.storageKeyV2), isNotNull);
+    expect(preferences.getString(QadaLifetimeEstimate.startDateKey), isNull);
+    expect(preferences.getInt(QadaLifetimeEstimate.excludedDaysKey), isNull);
+    final restored = QadaLifetimeEstimate.load(
+      preferences,
+      endDate: DateTime(2026, 5, 7),
+    );
+    expect(restored?.startDate, DateTime(2010, 5, 6));
+    expect(restored?.excludedDays, 30);
+    expect(restored?.estimatedPerPrayer, estimate.estimatedPerPrayer + 1);
+  });
+
+  test('reads legacy estimate inputs and migrates them on the next save', () async {
+    SharedPreferences.setMockInitialValues({
+      QadaLifetimeEstimate.startDateKey: '2012-04-03',
+      QadaLifetimeEstimate.excludedDaysKey: 12,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final legacy = QadaLifetimeEstimate.load(
+      preferences,
+      endDate: DateTime(2026, 4, 3),
+    );
+    expect(legacy?.startDate, DateTime(2012, 4, 3));
+    expect(legacy?.excludedDays, 12);
+
+    await legacy!.save(preferences);
+    expect(preferences.getString(QadaLifetimeEstimate.storageKeyV2), isNotNull);
+    expect(preferences.getString(QadaLifetimeEstimate.startDateKey), isNull);
+    expect(preferences.getInt(QadaLifetimeEstimate.excludedDaysKey), isNull);
+    final restored = QadaLifetimeEstimate.load(
+      preferences,
+      endDate: DateTime(2026, 4, 3),
+    );
+    expect(restored?.startDate, DateTime(2012, 4, 3));
+    expect(restored?.excludedDays, 12);
+  });
+
+  test('rejects malformed versioned estimate data without overwriting it', () async {
+    const malformed = '{"version":2,"startDate":';
+    SharedPreferences.setMockInitialValues({
+      QadaLifetimeEstimate.storageKeyV2: malformed,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      () => QadaLifetimeEstimate.load(
+        preferences,
+        endDate: DateTime(2026, 4, 3),
+      ),
+      throwsFormatException,
+    );
+    expect(
+      preferences.getString(QadaLifetimeEstimate.storageKeyV2),
+      malformed,
+    );
   });
 }

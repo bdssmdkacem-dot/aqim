@@ -21,6 +21,7 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   QadaSnapshot _snapshot = QadaSnapshot.empty();
   bool _loading = true;
   bool _loadError = false;
+  bool _dailyPlanLoadError = false;
   bool _saving = false;
   bool _dailyReminderSyncFailed = false;
 
@@ -31,10 +32,19 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
     try {
       final preferences = await SharedPreferences.getInstance();
       final tracker = QadaPrayerTracker(preferences);
-      final dailyPlan = QadaDailyPlan.load(preferences);
 
-      // Read legacy or consolidated values immediately. The first write performs
-      // the migration, so opening this screen never waits on storage rewrites.
+      // A corrupt optional plan must not hide otherwise readable prayer balances.
+      // Keep the original plan value untouched and disable plan edits until recovery.
+      QadaDailyPlan dailyPlan = const QadaDailyPlan();
+      var dailyPlanLoadError = false;
+      try {
+        dailyPlan = QadaDailyPlan.load(preferences);
+      } catch (_) {
+        dailyPlanLoadError = true;
+      }
+
+      // Read legacy or consolidated tracker values immediately. The first write
+      // performs migration, so opening this screen never waits on storage rewrites.
       final snapshot = tracker.load();
 
       if (!mounted) return;
@@ -42,11 +52,14 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
         _preferences = preferences;
         _tracker = tracker;
         _dailyPlan = dailyPlan;
+        _dailyPlanLoadError = dailyPlanLoadError;
         _snapshot = snapshot;
         _loading = false;
         _loadError = false;
       });
-      await _syncDailyReminder(plan: dailyPlan, snapshot: snapshot);
+      if (!dailyPlanLoadError) {
+        await _syncDailyReminder(plan: dailyPlan, snapshot: snapshot);
+      }
     } catch (_) {
       // Never replace unreadable user data with an empty balance.
       if (!mounted) return;
@@ -433,6 +446,20 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   }
 
   Widget _dailyPlanCard() {
+    if (_dailyPlanLoadError) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceDark,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.ember.withOpacity(.5)),
+        ),
+        child: const Text(
+          'تعذّرت قراءة إعدادات خطة القضاء المحفوظة. بقي رصيد الصلوات وسجل الإنجاز متاحين، ولم تُستبدل إعدادات الخطة التالفة. أعد المحاولة بعد تحديث التطبيق أو استعادة بياناته.',
+          style: TextStyle(color: AppColors.ember, fontSize: 12, height: 1.6),
+        ),
+      );
+    }
     final completedToday = _dailyPlan.completedToday(_snapshot);
     final remainingToday = _dailyPlan.remainingToday(_snapshot);
     final estimatedDays = _dailyPlan.estimatedDays(_snapshot);

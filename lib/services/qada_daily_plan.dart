@@ -42,12 +42,12 @@ class QadaDailyPlan {
         throw const FormatException('Invalid qada daily plan storage.');
       }
       return QadaDailyPlan(
-        targetPerDay: _boundedInt(decoded['targetPerDay'], 1, minimumTarget, maximumTarget),
+        targetPerDay: _boundedInt(decoded['targetPerDay'], minimumTarget, maximumTarget),
         enabled: _boolValue(decoded['enabled']),
         paused: _boolValue(decoded['paused']),
         reminderEnabled: _boolValue(decoded['reminderEnabled']),
-        reminderHour: _boundedInt(decoded['reminderHour'], 20, 0, 23),
-        reminderMinute: _boundedInt(decoded['reminderMinute'], 30, 0, 59),
+        reminderHour: _boundedInt(decoded['reminderHour'], 0, 23),
+        reminderMinute: _boundedInt(decoded['reminderMinute'], 0, 59),
       );
     }
 
@@ -100,12 +100,19 @@ class QadaDailyPlan {
     await preferences.remove(_legacyReminderMinute);
   }
 
-  static int _boundedInt(dynamic value, int fallback, int minimum, int maximum) {
-    if (value is! int) return fallback;
-    return value.clamp(minimum, maximum).toInt();
+  static int _boundedInt(dynamic value, int minimum, int maximum) {
+    if (value is! int || value < minimum || value > maximum) {
+      throw const FormatException('Invalid qada daily plan value.');
+    }
+    return value;
   }
 
-  static bool _boolValue(dynamic value) => value is bool ? value : false;
+  static bool _boolValue(dynamic value) {
+    if (value is! bool) {
+      throw const FormatException('Invalid qada daily plan flag.');
+    }
+    return value;
+  }
 
   QadaDailyPlan copyWith({
     int? targetPerDay,

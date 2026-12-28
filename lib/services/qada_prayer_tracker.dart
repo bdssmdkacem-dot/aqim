@@ -33,6 +33,17 @@ class QadaEvent {
     required this.completedAt,
     this.sourceMissedKey,
   });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is QadaEvent &&
+          other.prayer == prayer &&
+          other.completedAt == completedAt &&
+          other.sourceMissedKey == sourceMissedKey;
+
+  @override
+  int get hashCode => Object.hash(prayer, completedAt, sourceMissedKey);
 }
 
 class QadaSnapshot {

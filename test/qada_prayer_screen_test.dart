@@ -64,6 +64,11 @@ void main() {
       260,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.scrollUntilVisible(
+      find.text('تعديل العدد').first,
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('تعديل العدد').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '2');
@@ -114,6 +119,11 @@ void main() {
       260,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.scrollUntilVisible(
+      find.text('تعديل العدد').first,
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('تعديل العدد').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '6');
@@ -150,6 +160,11 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('صلاة الفجر'),
       260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      find.text('تعديل العدد').first,
+      220,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('تعديل العدد').first);

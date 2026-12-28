@@ -136,4 +136,40 @@ void main() {
     expect(plan.remainingToday(tracker.load()), 2);
   });
 
+  test('changing or pausing a daily target never changes saved qada balances or history', () async {
+    final preferences = await SharedPreferences.getInstance();
+    final tracker = QadaPrayerTracker(preferences);
+    await tracker.setRemaining(QadaPrayer.fajr, 8);
+    await tracker.markCompleted(
+      QadaPrayer.fajr,
+      completedAt: DateTime.utc(2026, 12, 20, 7),
+    );
+    final before = tracker.load();
+
+    final originalPlan = QadaDailyPlan.load(preferences).copyWith(
+      enabled: true,
+      targetPerDay: 2,
+    );
+    await originalPlan.save(preferences);
+    final changedPlan = QadaDailyPlan.load(preferences).copyWith(
+      targetPerDay: 5,
+    );
+    await changedPlan.save(preferences);
+    final pausedPlan = QadaDailyPlan.load(preferences).copyWith(
+      paused: true,
+    );
+    await pausedPlan.save(preferences);
+
+    final after = tracker.load();
+    expect(after.prayers[QadaPrayer.fajr]!.total,
+        before.prayers[QadaPrayer.fajr]!.total);
+    expect(after.prayers[QadaPrayer.fajr]!.completed,
+        before.prayers[QadaPrayer.fajr]!.completed);
+    expect(after.prayers[QadaPrayer.fajr]!.remaining,
+        before.prayers[QadaPrayer.fajr]!.remaining);
+    expect(after.events, before.events);
+    expect(QadaDailyPlan.load(preferences).targetPerDay, 5);
+    expect(QadaDailyPlan.load(preferences).paused, isTrue);
+  });
+
 }

@@ -168,7 +168,15 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   }
 
   Future<void> _estimateLifetimeBalance() async {
-    final estimate = await showQadaLifetimeEstimateDialog(context);
+    final savedStartDate = DateTime.tryParse(
+      _preferences?.getString(QadaLifetimeEstimate.startDateKey) ?? '',
+    );
+    final estimate = await showQadaLifetimeEstimateDialog(
+      context,
+      initialStartDate: savedStartDate,
+      initialExcludedDays:
+          _preferences?.getInt(QadaLifetimeEstimate.excludedDaysKey) ?? 0,
+    );
     if (!mounted || estimate == null || _tracker == null || _preferences == null) {
       return;
     }

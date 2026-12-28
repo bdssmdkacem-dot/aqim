@@ -172,4 +172,45 @@ void main() {
     expect(QadaDailyPlan.load(preferences).paused, isTrue);
   });
 
+
+  test('migrates all legacy plan preferences into one versioned value', () async {
+    SharedPreferences.setMockInitialValues({
+      '\${QadaDailyPlan.storageKey}_target': 7,
+      '\${QadaDailyPlan.storageKey}_enabled': true,
+      '\${QadaDailyPlan.storageKey}_paused': true,
+      '\${QadaDailyPlan.storageKey}_reminder_enabled': true,
+      '\${QadaDailyPlan.storageKey}_reminder_hour': 6,
+      '\${QadaDailyPlan.storageKey}_reminder_minute': 45,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final plan = QadaDailyPlan.load(preferences);
+    expect(plan.targetPerDay, 7);
+    expect(plan.enabled, isTrue);
+    expect(plan.paused, isTrue);
+    expect(plan.reminderEnabled, isTrue);
+    expect(plan.reminderTimeLabel, '06:45');
+
+    await plan.migrate(preferences);
+    final restored = QadaDailyPlan.load(preferences);
+    expect(restored.targetPerDay, 7);
+    expect(restored.enabled, isTrue);
+    expect(restored.paused, isTrue);
+    expect(restored.reminderEnabled, isTrue);
+    expect(restored.reminderTimeLabel, '06:45');
+    expect(preferences.getString(QadaDailyPlan.storageKeyV2), isNotNull);
+    expect(preferences.getInt('\${QadaDailyPlan.storageKey}_target'), isNull);
+  });
+
+  test('rejects malformed consolidated plan without overwriting it', () async {
+    SharedPreferences.setMockInitialValues({
+      QadaDailyPlan.storageKeyV2: '{"version":2,"targetPerDay":',
+    });
+    final preferences = await SharedPreferences.getInstance();
+    expect(() => QadaDailyPlan.load(preferences), throwsFormatException);
+    expect(
+      preferences.getString(QadaDailyPlan.storageKeyV2),
+      '{"version":2,"targetPerDay":',
+    );
+  });
+
 }

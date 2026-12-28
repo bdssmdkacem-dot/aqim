@@ -29,7 +29,7 @@ Future<QadaLifetimeEstimate?> showQadaLifetimeEstimateDialog(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'اختر بنفسك التاريخ الذي تعتبره بداية وجوب الصلاة عليك. سيحسب أقم عدد الأيام التقويميّة حتى اليوم، ثم يقدّر رصيد كل فرض على حدة. هذا تقدير قابل للتعديل وليس فتوى.',
+                    'اختر بنفسك التاريخ الذي تعتبره بداية وجوب الصلاة عليك. سيحسب أقم الحد الأعلى النظري: صلاة واحدة من كل فرض عن كل يوم محتسب، بعد طرح الأيام المستثناة. يفترض هذا الحد أنك لم تؤدِّ أي فرض في تلك الأيام؛ لذلك عدّل رصيد كل فرض لاحقاً بحسب ما تتذكره من صلوات أديتها. هذا تقدير تنظيمي وليس فتوى.',
                     style: TextStyle(color: AppColors.textMuted, height: 1.6, fontSize: 12),
                   ),
                   const SizedBox(height: 14),

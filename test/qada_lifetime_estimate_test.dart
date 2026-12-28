@@ -1,0 +1,59 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aqim/services/qada_lifetime_estimate.dart';
+import 'package:aqim/services/qada_prayer_tracker.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('counts both selected calendar dates, including leap day', () {
+    final estimate = QadaLifetimeEstimate(
+      startDate: DateTime(2024, 2, 28, 22),
+      endDate: DateTime(2024, 3, 1, 2),
+    );
+    expect(estimate.elapsedDays, 3);
+    expect(estimate.estimatedPerPrayer, 3);
+    expect(estimate.balances.length, 5);
+    expect(estimate.balances.values, everyElement(3));
+  });
+
+  test('subtracts only user-entered excluded days', () {
+    final estimate = QadaLifetimeEstimate(
+      startDate: DateTime(2026, 1, 1),
+      endDate: DateTime(2026, 1, 10),
+      excludedDays: 2,
+    );
+    expect(estimate.elapsedDays, 10);
+    expect(estimate.estimatedPerPrayer, 8);
+  });
+
+  test('rejects a start date after the estimate end date', () {
+    final estimate = QadaLifetimeEstimate(
+      startDate: DateTime(2026, 1, 2),
+      endDate: DateTime(2026, 1, 1),
+    );
+    expect(() => estimate.elapsedDays, throwsArgumentError);
+  });
+
+  test('rejects excluded days outside the elapsed calendar range', () {
+    final estimate = QadaLifetimeEstimate(
+      startDate: DateTime(2026, 1, 1),
+      endDate: DateTime(2026, 1, 3),
+      excludedDays: 4,
+    );
+    expect(() => estimate.estimatedPerPrayer, throwsArgumentError);
+  });
+
+  test('persists the chosen estimate inputs locally', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final estimate = QadaLifetimeEstimate(
+      startDate: DateTime(2010, 5, 6),
+      endDate: DateTime(2026, 5, 6),
+      excludedDays: 30,
+    );
+    await estimate.save(preferences);
+    expect(preferences.getString(QadaLifetimeEstimate.startDateKey), '2010-05-06');
+    expect(preferences.getInt(QadaLifetimeEstimate.excludedDaysKey), 30);
+  });
+}

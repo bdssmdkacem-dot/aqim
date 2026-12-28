@@ -192,4 +192,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('keeps qada balances accessible when only the daily plan is corrupt',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'aqim_qada_daily_plan_v2':
+          '{"version":2,"targetPerDay":"invalid","enabled":false,'
+          '"paused":false,"reminderEnabled":false,"reminderHour":20,'
+          '"reminderMinute":30}',
+    });
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: QadaPrayerScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('تعذّرت قراءة إعدادات خطة القضاء المحفوظة'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('صلاة الفجر'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('صلاة الفجر'), findsOneWidget);
+    expect(find.text('إعداد خطة مرنة'), findsNothing);
+    expect(
+      (await SharedPreferences.getInstance())
+          .getString('aqim_qada_daily_plan_v2'),
+      contains('"targetPerDay":"invalid"'),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
 }

@@ -129,6 +129,40 @@ class _Gate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    if (!state.ready && state.startupError != null) {
+      return Scaffold(
+        backgroundColor: AppColors.ink,
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.error_outline_rounded,
+                      color: AppColors.gold, size: 42),
+                  const SizedBox(height: 16),
+                  Text(
+                    state.startupError!,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: AppColors.ivory,
+                          height: 1.6,
+                        ),
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: () => state.init(),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('إعادة المحاولة'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     if (!state.ready) {
       return Scaffold(
         backgroundColor: AppColors.ink,

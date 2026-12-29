@@ -291,7 +291,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       _prefs = await _preferencesLoader().timeout(const Duration(seconds: 15));
-      _prefs = await SharedPreferences.getInstance();
       onboardingComplete = _prefs.getBool('ob_complete') ?? false;
       currentWeek = _prefs.getInt('week') ?? 1;
       weekDaysCompleted = _prefs.getInt('week_days_completed') ?? 0;

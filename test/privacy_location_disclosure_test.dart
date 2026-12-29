@@ -32,4 +32,19 @@ void main() {
       contains('jusqu’à l’effacement des données de l’application ou sa désinstallation'),
     );
   });
+
+  test('privacy policy discloses the external Quran recitation provider', () {
+    final policy = File('privacy.html').readAsStringSync();
+    final audioService =
+        File('lib/services/quran_audio_service.dart').readAsStringSync();
+
+    expect(audioService, contains('https://mp3quran.net/api/v3/'));
+    expect(audioService, contains('https://server'));
+    expect(audioService, contains('.mp3quran.net/'));
+
+    expect(policy, contains('MP3Quran.net'));
+    expect(policy, contains('عنوان IP'));
+    expect(policy, contains("device's IP address"));
+    expect(policy, contains('adresse IP de l’appareil'));
+  });
 }

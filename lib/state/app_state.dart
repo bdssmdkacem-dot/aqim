@@ -20,6 +20,12 @@ const List<Prayer> _allPrayers = [
 ];
 
 class AppState extends ChangeNotifier {
+  AppState({Future<SharedPreferences> Function()? preferencesLoader})
+      : _preferencesLoader = preferencesLoader ?? SharedPreferences.getInstance;
+
+  final Future<SharedPreferences> Function() _preferencesLoader;
+  bool _initializing = false;
+  String? startupError;
   void notifyAppStateChanged() => notifyListeners();
   bool onboardingComplete = false;
   int currentWeek = 1;
@@ -279,7 +285,27 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> init({bool loadPrayerTimesOnStartup = true}) async {
-    _prefs = await SharedPreferences.getInstance();
+    if (_initializing || ready) return;
+    _initializing = true;
+    startupError = null;
+    notifyListeners();
+    try {
+      await _initialize(loadPrayerTimesOnStartup: loadPrayerTimesOnStartup);
+    } catch (error, stackTrace) {
+      // Never leave the root gate spinning forever when local startup fails.
+      // Preserve all stored data and expose an explicit retry to the user.
+      startupError = 'تعذّر تجهيز بيانات أقم. لم نحذف بياناتك؛ أعد المحاولة.';
+      ready = false;
+      debugPrint('Aqim startup initialization failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      notifyListeners();
+    } finally {
+      _initializing = false;
+    }
+  }
+
+  Future<void> _initialize({required bool loadPrayerTimesOnStartup}) async {
+    _prefs = await _preferencesLoader().timeout(const Duration(seconds: 15));
     onboardingComplete = _prefs.getBool('ob_complete') ?? false;
     currentWeek = _prefs.getInt('week') ?? 1;
     weekDaysCompleted = _prefs.getInt('week_days_completed') ?? 0;

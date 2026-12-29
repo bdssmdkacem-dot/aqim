@@ -124,6 +124,13 @@ class QadaLifetimeEstimate {
   /// Persists the estimate inputs as one preference value before removing
   /// legacy keys, avoiding a partially saved date/excluded-days pair.
   Future<void> save(SharedPreferences preferences) async {
+    if (startDate.year < 1900) {
+      throw ArgumentError.value(
+        startDate,
+        'startDate',
+        'Must be within the supported date picker range',
+      );
+    }
     final days = elapsedDays;
     if (excludedDays < 0 || excludedDays > days) {
       throw ArgumentError.value(

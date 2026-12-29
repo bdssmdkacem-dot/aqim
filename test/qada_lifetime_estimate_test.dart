@@ -138,6 +138,23 @@ void main() {
     expect(preferences.getString(QadaLifetimeEstimate.storageKeyV2), saved);
   });
 
+  test('rejects saving dates outside the date picker supported range', () async {
+    SharedPreferences.setMockInitialValues({
+      QadaLifetimeEstimate.startDateKey: '2012-04-03',
+      QadaLifetimeEstimate.excludedDaysKey: 12,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final estimate = QadaLifetimeEstimate(
+      startDate: DateTime(1800, 1, 1),
+      endDate: DateTime(2026, 12, 29),
+    );
+
+    await expectLater(estimate.save(preferences), throwsArgumentError);
+    expect(preferences.getString(QadaLifetimeEstimate.storageKeyV2), isNull);
+    expect(preferences.getString(QadaLifetimeEstimate.startDateKey), '2012-04-03');
+    expect(preferences.getInt(QadaLifetimeEstimate.excludedDaysKey), 12);
+  });
+
   test('rejects saved dates outside the date picker supported range', () async {
     const saved = '{"version":2,"startDate":"1800-01-01","excludedDays":0}';
     SharedPreferences.setMockInitialValues({

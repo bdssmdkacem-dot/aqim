@@ -18,8 +18,10 @@ class QadaLifetimeEstimate {
   });
 
   int get elapsedDays {
-    final start = DateTime(startDate.year, startDate.month, startDate.day);
-    final end = DateTime(endDate.year, endDate.month, endDate.day);
+    // Use UTC calendar midnights so local daylight-saving transitions
+    // cannot turn a calendar day into a 23- or 25-hour interval.
+    final start = DateTime.utc(startDate.year, startDate.month, startDate.day);
+    final end = DateTime.utc(endDate.year, endDate.month, endDate.day);
     if (end.isBefore(start)) {
       throw ArgumentError.value(startDate, 'startDate', 'Must not be after endDate');
     }

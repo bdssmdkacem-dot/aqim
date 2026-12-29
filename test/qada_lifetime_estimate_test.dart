@@ -90,6 +90,38 @@ void main() {
     expect(restored?.excludedDays, 12);
   });
 
+  test('rejects a future start date in saved estimate data', () async {
+    const saved = '{"version":2,"startDate":"2027-01-01","excludedDays":0}';
+    SharedPreferences.setMockInitialValues({
+      QadaLifetimeEstimate.storageKeyV2: saved,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      () => QadaLifetimeEstimate.load(
+        preferences,
+        endDate: DateTime(2026, 12, 29),
+      ),
+      throwsFormatException,
+    );
+    expect(preferences.getString(QadaLifetimeEstimate.storageKeyV2), saved);
+  });
+
+  test('rejects saved excluded days beyond the elapsed range', () async {
+    const saved = '{"version":2,"startDate":"2026-12-28","excludedDays":3}';
+    SharedPreferences.setMockInitialValues({
+      QadaLifetimeEstimate.storageKeyV2: saved,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      () => QadaLifetimeEstimate.load(
+        preferences,
+        endDate: DateTime(2026, 12, 29),
+      ),
+      throwsFormatException,
+    );
+    expect(preferences.getString(QadaLifetimeEstimate.storageKeyV2), saved);
+  });
+
   test('rejects malformed versioned estimate data without overwriting it', () async {
     const malformed = '{"version":2,"startDate":';
     SharedPreferences.setMockInitialValues({

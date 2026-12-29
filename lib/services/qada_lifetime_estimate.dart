@@ -54,7 +54,8 @@ class QadaLifetimeEstimate {
       if (decoded is! Map<String, dynamic> || decoded['version'] != 2) {
         throw const FormatException('Invalid qada lifetime estimate storage.');
       }
-      final start = DateTime.tryParse(decoded['startDate']?.toString() ?? '');
+      final rawStart = decoded['startDate'];
+      final start = _parseDateKey(rawStart);
       final excluded = decoded['excludedDays'];
       if (start == null || excluded is! int || excluded < 0) {
         throw const FormatException('Invalid qada lifetime estimate values.');
@@ -66,8 +67,8 @@ class QadaLifetimeEstimate {
       );
     }
 
-    final legacyStart = DateTime.tryParse(
-      preferences.getString(startDateKey) ?? '',
+    final legacyStart = _parseDateKey(
+      preferences.getString(startDateKey),
     );
     if (legacyStart == null) return null;
     final legacyExcluded = preferences.getInt(excludedDaysKey) ?? 0;
@@ -79,6 +80,72 @@ class QadaLifetimeEstimate {
       endDate: endDate,
       excludedDays: legacyExcluded,
     );
+  }
+
+  static DateTime? _parseDateKey(Object? value) {
+    if (value is! String ||
+        !RegExp(r'^\\d{4}-\\d{2}-\\d{2}
+    required DateTime startDate,
+    required DateTime endDate,
+    required int excludedDays,
+  }) {
+    if (startDate.year < 1900) {
+      throw const FormatException('Invalid qada lifetime estimate start date.');
+    }
+    final estimate = QadaLifetimeEstimate(
+      startDate: startDate,
+      endDate: endDate,
+      excludedDays: excludedDays,
+    );
+    try {
+      // Validate saved values before passing them to date-picker UI.
+      estimate.estimatedPerPrayer;
+    } on ArgumentError {
+      throw const FormatException('Invalid qada lifetime estimate range.');
+    }
+    return estimate;
+  }
+
+  /// Persists the estimate inputs as one preference value before removing
+  /// legacy keys, avoiding a partially saved date/excluded-days pair.
+  Future<void> save(SharedPreferences preferences) async {
+    if (startDate.year < 1900) {
+      throw ArgumentError.value(startDate, 'startDate', 'Must be on or after 1900');
+    }
+    final days = elapsedDays;
+    if (excludedDays < 0 || excludedDays > days) {
+      throw ArgumentError.value(
+        excludedDays,
+        'excludedDays',
+        'Must be between 0 and elapsed days',
+      );
+    }
+    final saved = await preferences.setString(
+      storageKeyV2,
+      jsonEncode({
+        'version': 2,
+        'startDate': _dateKey(startDate),
+        'excludedDays': excludedDays,
+      }),
+    );
+    if (!saved) throw StateError('Unable to persist qada estimate inputs.');
+    await preferences.remove(startDateKey);
+    await preferences.remove(excludedDaysKey);
+  }
+
+  static String _dateKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+}
+).hasMatch(value)) {
+      return null;
+    }
+    final parsed = DateTime.tryParse(value);
+    if (parsed == null || _dateKey(parsed) != value || parsed.year < 1900) {
+      return null;
+    }
+    return parsed;
   }
 
   static QadaLifetimeEstimate _validated({

@@ -45,6 +45,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('exposes the lifetime qada estimator and opens its guided dialog',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: QadaPrayerScreen()));
+    await tester.pumpAndSettle();
+
+    final estimatorEntry = find.text('حساب الرصيد من تاريخ بداية وجوب الصلاة');
+    await tester.scrollUntilVisible(
+      estimatorEntry,
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(estimatorEntry, findsOneWidget);
+    await tester.tap(estimatorEntry);
+    await tester.pumpAndSettle();
+
+    expect(find.text('تقدير رصيد القضاء مدى الحياة'), findsOneWidget);
+    expect(find.textContaining('اختر بنفسك التاريخ الذي تعتبره بداية وجوب الصلاة'), findsOneWidget);
+    expect(find.text('حساب تقديري'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('records a lifetime outstanding balance and reduces it after qada',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);

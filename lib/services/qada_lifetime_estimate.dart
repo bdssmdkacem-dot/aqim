@@ -59,7 +59,7 @@ class QadaLifetimeEstimate {
       if (start == null || excluded is! int || excluded < 0) {
         throw const FormatException('Invalid qada lifetime estimate values.');
       }
-      return QadaLifetimeEstimate(
+      return _validated(
         startDate: start,
         endDate: endDate,
         excludedDays: excluded,
@@ -74,11 +74,30 @@ class QadaLifetimeEstimate {
     if (legacyExcluded < 0) {
       throw const FormatException('Invalid legacy qada lifetime estimate.');
     }
-    return QadaLifetimeEstimate(
+    return _validated(
       startDate: legacyStart,
       endDate: endDate,
       excludedDays: legacyExcluded,
     );
+  }
+
+  static QadaLifetimeEstimate _validated({
+    required DateTime startDate,
+    required DateTime endDate,
+    required int excludedDays,
+  }) {
+    final estimate = QadaLifetimeEstimate(
+      startDate: startDate,
+      endDate: endDate,
+      excludedDays: excludedDays,
+    );
+    try {
+      // Validate saved values before passing them to date-picker UI.
+      estimate.estimatedPerPrayer;
+    } on ArgumentError {
+      throw const FormatException('Invalid qada lifetime estimate range.');
+    }
+    return estimate;
   }
 
   /// Persists the estimate inputs as one preference value before removing

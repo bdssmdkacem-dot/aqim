@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,11 +8,16 @@ enum QadaPrayer { fajr, dhuhr, asr, maghrib, isha }
 extension QadaPrayerLabel on QadaPrayer {
   String get arabicName {
     switch (this) {
-      case QadaPrayer.fajr: return 'الفجر';
-      case QadaPrayer.dhuhr: return 'الظهر';
-      case QadaPrayer.asr: return 'العصر';
-      case QadaPrayer.maghrib: return 'المغرب';
-      case QadaPrayer.isha: return 'العشاء';
+      case QadaPrayer.fajr:
+        return 'الفجر';
+      case QadaPrayer.dhuhr:
+        return 'الظهر';
+      case QadaPrayer.asr:
+        return 'العصر';
+      case QadaPrayer.maghrib:
+        return 'المغرب';
+      case QadaPrayer.isha:
+        return 'العشاء';
     }
   }
 }
@@ -33,6 +39,17 @@ class QadaEvent {
     required this.completedAt,
     this.sourceMissedKey,
   });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is QadaEvent &&
+          other.prayer == prayer &&
+          other.completedAt == completedAt &&
+          other.sourceMissedKey == sourceMissedKey;
+
+  @override
+  int get hashCode => Object.hash(prayer, completedAt, sourceMissedKey);
 }
 
 class QadaSnapshot {
@@ -45,95 +62,269 @@ class QadaSnapshot {
   double get fraction => total == 0 ? 0 : completed / total;
 
   factory QadaSnapshot.empty() => QadaSnapshot(
-    prayers: {for (final prayer in QadaPrayer.values) prayer: const QadaPrayerProgress()},
-    events: const [],
-  );
+        prayers: {
+          for (final prayer in QadaPrayer.values)
+            prayer: const QadaPrayerProgress(),
+        },
+        events: const [],
+      );
 }
 
-/// Local-only tracker. No account, network request, analytics or ad dependency.
+class _QadaStoreState {
+  final QadaSnapshot snapshot;
+  final Set<String> recordedMissedKeys;
+  final Set<String> completedMissedKeys;
+
+  const _QadaStoreState({
+    required this.snapshot,
+    required this.recordedMissedKeys,
+    required this.completedMissedKeys,
+  });
+}
+
+/// Local-only tracker. Balances, history and idempotency metadata are stored
+/// together in one versioned preference value.
 class QadaPrayerTracker {
+  /// Legacy v1 keys are retained until the v2 value is safely written.
   static const storageKey = 'aqim_qada_tracker_v1';
-  static const _recordedMissedKey = '${storageKey}_recorded_missed_v1';
-  static const _completedMissedKey = '${storageKey}_completed_missed_v1';
+  static const storageKeyV2 = 'aqim_qada_tracker_v2';
+  static const recordedMissedStorageKey = '${storageKey}_recorded_missed_v1';
+  static const completedMissedStorageKey = '${storageKey}_completed_missed_v1';
+
   final SharedPreferences _preferences;
+  static final Expando<Future<void>> _writeQueues = Expando<Future<void>>();
+
   QadaPrayerTracker(this._preferences);
 
-  QadaSnapshot load() {
-    final raw = _preferences.getString(storageKey);
-    if (raw == null || raw.isEmpty) return QadaSnapshot.empty();
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map<String, dynamic>) return QadaSnapshot.empty();
-      final rawPrayers = decoded['prayers'];
-      final prayers = <QadaPrayer, QadaPrayerProgress>{};
-      for (final prayer in QadaPrayer.values) {
-        final item = rawPrayers is Map ? rawPrayers[prayer.name] : null;
-        final total = item is Map ? _safeCount(item['total']) : 0;
-        final completed = item is Map ? _safeCount(item['completed']).clamp(0, total).toInt() : 0;
-        prayers[prayer] = QadaPrayerProgress(total: total, completed: completed);
+  Future<T> _exclusive<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    final previous = _writeQueues[_preferences] ?? Future<void>.value();
+    final next = previous.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
       }
-      final rawEvents = decoded['events'];
-      final events = <QadaEvent>[];
-      if (rawEvents is List) {
-        for (final item in rawEvents) {
-          if (item is! Map) continue;
-          final prayerName = item['prayer'];
-          final date = DateTime.tryParse(item['at']?.toString() ?? '');
-          final matches = QadaPrayer.values.where((candidate) => candidate.name == prayerName);
-          if (matches.isNotEmpty && date != null) {
-            events.add(QadaEvent(
-              prayer: matches.first,
-              completedAt: date,
-              sourceMissedKey: item['sourceMissedKey'] is String
-                  ? item['sourceMissedKey'] as String
-                  : null,
-            ));
-          }
-        }
-      }
-      return QadaSnapshot(prayers: prayers, events: events.take(100).toList());
-    } catch (_) {
-      return QadaSnapshot.empty();
-    }
+    });
+    _writeQueues[_preferences] = next;
+    return completer.future;
   }
+
+  /// Reads v1 data and migrates it into v2 without deleting legacy values
+  /// until the single v2 value has been written successfully.
+  Future<QadaSnapshot> migrate() => _exclusive(() async {
+        final state = _readState();
+        if (_preferences.getString(storageKeyV2) == null) {
+          await _writeState(state);
+        }
+        return state.snapshot;
+      });
+
+  QadaSnapshot load() => _readState().snapshot;
+
+  _QadaStoreState _readState() {
+    final current = _preferences.getString(storageKeyV2);
+    if (current != null && current.isNotEmpty) {
+      return _decodeState(current);
+    }
+
+    final legacy = _preferences.getString(storageKey);
+    final snapshot = legacy == null || legacy.isEmpty
+        ? QadaSnapshot.empty()
+        : _decodeSnapshot(legacy);
+    return _QadaStoreState(
+      snapshot: snapshot,
+      recordedMissedKeys:
+          (_preferences.getStringList(recordedMissedStorageKey) ?? const [])
+              .toSet(),
+      completedMissedKeys:
+          (_preferences.getStringList(completedMissedStorageKey) ?? const [])
+              .toSet(),
+    );
+  }
+
+  _QadaStoreState _decodeState(String raw) {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, dynamic> || decoded['version'] != 2) {
+      throw const FormatException('Invalid or unsupported qada storage.');
+    }
+    return _QadaStoreState(
+      snapshot: _decodeSnapshotMap(decoded),
+      recordedMissedKeys: _stringSet(decoded['recordedMissedKeys']),
+      completedMissedKeys: _stringSet(decoded['completedMissedKeys']),
+    );
+  }
+
+  QadaSnapshot _decodeSnapshot(String raw) {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Invalid legacy qada storage.');
+    }
+    return _decodeSnapshotMap(decoded);
+  }
+
+  QadaSnapshot _decodeSnapshotMap(Map<String, dynamic> decoded) {
+    final rawPrayers = decoded['prayers'];
+    if (rawPrayers is! Map) {
+      throw const FormatException('Qada prayer balances are missing.');
+    }
+    final prayers = <QadaPrayer, QadaPrayerProgress>{};
+    for (final prayer in QadaPrayer.values) {
+      final item = rawPrayers[prayer.name];
+      if (item is! Map) {
+        throw FormatException('Missing qada balance for ${prayer.name}.');
+      }
+      final total = _strictCount(item['total']);
+      final completed = _strictCount(item['completed']);
+      if (completed > total) {
+        throw FormatException('Invalid completed count for ${prayer.name}.');
+      }
+      prayers[prayer] = QadaPrayerProgress(total: total, completed: completed);
+    }
+
+    final rawEvents = decoded['events'];
+    if (rawEvents is! List) {
+      throw const FormatException('Qada event history is missing.');
+    }
+    final events = <QadaEvent>[];
+    for (final item in rawEvents) {
+      if (item is! Map) {
+        throw const FormatException('Invalid qada history entry.');
+      }
+      final prayerName = item['prayer'];
+      final matches =
+          QadaPrayer.values.where((candidate) => candidate.name == prayerName);
+      final date = DateTime.tryParse(item['at']?.toString() ?? '');
+      if (matches.isEmpty || date == null) {
+        throw const FormatException('Invalid qada history entry.');
+      }
+      events.add(QadaEvent(
+        prayer: matches.first,
+        completedAt: date,
+        sourceMissedKey: item['sourceMissedKey'] is String
+            ? item['sourceMissedKey'] as String
+            : null,
+      ));
+    }
+    return QadaSnapshot(prayers: prayers, events: events.take(100).toList());
+  }
+
+  Set<String> _stringSet(dynamic value) {
+    if (value == null) return <String>{};
+    if (value is! List || value.any((item) => item is! String)) {
+      throw const FormatException('Invalid qada idempotency metadata.');
+    }
+    return value.cast<String>().toSet();
+  }
+
+  int _strictCount(dynamic value) {
+    if (value is! int || value < 0 || value > 1000000) {
+      throw const FormatException('Invalid qada balance value.');
+    }
+    return value;
+  }
+
+  Future<QadaSnapshot> _writeState(_QadaStoreState state) async {
+    final snapshot = state.snapshot;
+    final payload = {
+      'version': 2,
+      'prayers': {
+        for (final prayer in QadaPrayer.values)
+          prayer.name: {
+            'total': snapshot.prayers[prayer]!.total,
+            'completed': snapshot.prayers[prayer]!.completed,
+          },
+      },
+      'events': snapshot.events.map((event) => {
+            'prayer': event.prayer.name,
+            'at': event.completedAt.toUtc().toIso8601String(),
+            if (event.sourceMissedKey != null)
+              'sourceMissedKey': event.sourceMissedKey,
+          }).toList(),
+      'recordedMissedKeys': state.recordedMissedKeys.toList()..sort(),
+      'completedMissedKeys': state.completedMissedKeys.toList()..sort(),
+    };
+    final saved = await _preferences.setString(storageKeyV2, jsonEncode(payload));
+    if (!saved) throw StateError('Unable to persist qada data.');
+
+    // Legacy keys are deleted only after the replacement value is committed.
+    await _preferences.remove(storageKey);
+    await _preferences.remove(recordedMissedStorageKey);
+    await _preferences.remove(completedMissedStorageKey);
+    return snapshot;
+  }
+
+  Future<QadaSnapshot> _mutate(
+    QadaSnapshot Function(_QadaStoreState state) transform,
+  ) =>
+      _exclusive(() async {
+        final state = _readState();
+        final snapshot = transform(state);
+        return _writeState(_QadaStoreState(
+          snapshot: snapshot,
+          recordedMissedKeys: state.recordedMissedKeys,
+          completedMissedKeys: state.completedMissedKeys,
+        ));
+      });
 
   Future<QadaSnapshot> setTotal(QadaPrayer prayer, int total) async {
     if (total < 0 || total > 1000000) {
       throw ArgumentError.value(total, 'total', 'Must be between 0 and 1,000,000');
     }
-    final snapshot = load();
-    final current = snapshot.prayers[prayer]!;
-    if (total < current.completed) throw StateError('Total cannot be lower than completed prayers.');
-    final updated = Map<QadaPrayer, QadaPrayerProgress>.from(snapshot.prayers)
-      ..[prayer] = QadaPrayerProgress(total: total, completed: current.completed);
-    return _save(QadaSnapshot(prayers: updated, events: snapshot.events));
+    return _mutate((state) {
+      final current = state.snapshot.prayers[prayer]!;
+      if (total < current.completed) {
+        throw StateError('Total cannot be lower than completed prayers.');
+      }
+      final updated = Map<QadaPrayer, QadaPrayerProgress>.from(state.snapshot.prayers)
+        ..[prayer] = QadaPrayerProgress(
+          total: total,
+          completed: current.completed,
+        );
+      return QadaSnapshot(prayers: updated, events: state.snapshot.events);
+    });
   }
 
-  /// Sets the outstanding lifetime balance, not the historical total.
-  /// Previously completed prayers remain recorded and are added back to total.
   Future<QadaSnapshot> setRemaining(QadaPrayer prayer, int remaining) async {
     if (remaining < 0 || remaining > 1000000) {
-      throw ArgumentError.value(
-        remaining,
-        'remaining',
-        'Must be between 0 and 1,000,000',
-      );
+      throw ArgumentError.value(remaining, 'remaining', 'Invalid outstanding balance.');
     }
-    final snapshot = load();
-    final current = snapshot.prayers[prayer]!;
-    if (remaining > 1000000 - current.completed) {
-      throw ArgumentError.value(
-        remaining,
-        'remaining',
-        'Outstanding plus completed prayers cannot exceed 1,000,000',
-      );
+    return _mutate((state) {
+      final current = state.snapshot.prayers[prayer]!;
+      if (remaining > 1000000 - current.completed) {
+        throw ArgumentError.value(remaining, 'remaining', 'Outstanding plus completed prayers cannot exceed 1,000,000');
+      }
+      final updated = Map<QadaPrayer, QadaPrayerProgress>.from(state.snapshot.prayers)
+        ..[prayer] = QadaPrayerProgress(
+          total: current.completed + remaining,
+          completed: current.completed,
+        );
+      return QadaSnapshot(prayers: updated, events: state.snapshot.events);
+    });
+  }
+
+  Future<QadaSnapshot> setRemainingForAll(
+    Map<QadaPrayer, int> remainingByPrayer,
+  ) async {
+    if (remainingByPrayer.length != QadaPrayer.values.length ||
+        QadaPrayer.values.any((prayer) => !remainingByPrayer.containsKey(prayer))) {
+      throw ArgumentError('A remaining balance is required for each obligatory prayer.');
     }
-    final updated = Map<QadaPrayer, QadaPrayerProgress>.from(snapshot.prayers)
-      ..[prayer] = QadaPrayerProgress(
-        total: current.completed + remaining,
-        completed: current.completed,
-      );
-    return _save(QadaSnapshot(prayers: updated, events: snapshot.events));
+    return _mutate((state) {
+      final updated = <QadaPrayer, QadaPrayerProgress>{};
+      for (final prayer in QadaPrayer.values) {
+        final remaining = remainingByPrayer[prayer]!;
+        final current = state.snapshot.prayers[prayer]!;
+        if (remaining < 0 || remaining > 1000000 - current.completed) {
+          throw ArgumentError.value(remaining, prayer.name, 'Invalid outstanding balance.');
+        }
+        updated[prayer] = QadaPrayerProgress(
+          total: current.completed + remaining,
+          completed: current.completed,
+        );
+      }
+      return QadaSnapshot(prayers: updated, events: state.snapshot.events);
+    });
   }
 
   String _missedEntryKey(QadaPrayer prayer, DateTime date) {
@@ -144,169 +335,125 @@ class QadaPrayerTracker {
     return '$day:${prayer.name}';
   }
 
-  /// Adds a newly confirmed missed prayer to the lifetime balance once.
-  /// The date/prayer key prevents duplicate taps or repeated app launches
-  /// from counting the same missed prayer more than once.
-  Future<QadaSnapshot> recordMissed(
-    QadaPrayer prayer, {
-    DateTime? missedAt,
-  }) async {
-    final key = _missedEntryKey(prayer, missedAt ?? DateTime.now());
-    final recorded = _preferences.getStringList(_recordedMissedKey) ?? [];
-    if (recorded.contains(key)) return load();
+  Future<QadaSnapshot> recordMissed(QadaPrayer prayer, {DateTime? missedAt}) =>
+      _exclusive(() async {
+        final state = _readState();
+        final key = _missedEntryKey(prayer, missedAt ?? DateTime.now());
+        if (state.recordedMissedKeys.contains(key)) return state.snapshot;
+        final current = state.snapshot.prayers[prayer]!;
+        if (current.total >= 1000000) {
+          throw StateError('The qada balance limit has been reached.');
+        }
+        final prayers = Map<QadaPrayer, QadaPrayerProgress>.from(state.snapshot.prayers)
+          ..[prayer] = QadaPrayerProgress(
+            total: current.total + 1,
+            completed: current.completed,
+          );
+        return _writeState(_QadaStoreState(
+          snapshot: QadaSnapshot(prayers: prayers, events: state.snapshot.events),
+          recordedMissedKeys: {...state.recordedMissedKeys, key},
+          completedMissedKeys: state.completedMissedKeys,
+        ));
+      });
 
-    final snapshot = load();
-    final current = snapshot.prayers[prayer]!;
-    if (current.total >= 1000000) {
-      throw StateError('The qada balance limit has been reached.');
-    }
-    final updatedPrayers = Map<QadaPrayer, QadaPrayerProgress>.from(
-      snapshot.prayers,
-    )..[prayer] = QadaPrayerProgress(
-        total: current.total + 1,
-        completed: current.completed,
-      );
-    final updated = QadaSnapshot(
-      prayers: updatedPrayers,
-      events: snapshot.events,
-    );
-    await _save(updated);
-    recorded.add(key);
-    await _preferences.setStringList(_recordedMissedKey, recorded);
-    return updated;
-  }
-
-  /// Completes the current day's missed entry only when that entry was
-  /// created by this tracker. Older daily-status records cannot consume a
-  /// user's manually entered historical qada balance.
   Future<QadaSnapshot> completeRecordedMissed(
     QadaPrayer prayer, {
     DateTime? missedAt,
     DateTime? completedAt,
-  }) async {
-    final key = _missedEntryKey(prayer, missedAt ?? DateTime.now());
-    final recorded = _preferences.getStringList(_recordedMissedKey) ?? [];
-    final completed = _preferences.getStringList(_completedMissedKey) ?? [];
-    if (!recorded.contains(key) || completed.contains(key)) return load();
-
-    final snapshot = load();
-    final current = snapshot.prayers[prayer]!;
-    if (current.remaining == 0) return snapshot;
-
-    final updatedPrayers = Map<QadaPrayer, QadaPrayerProgress>.from(
-      snapshot.prayers,
-    )..[prayer] = QadaPrayerProgress(
-        total: current.total,
-        completed: current.completed + 1,
-      );
-    final events = [
-      QadaEvent(
-        prayer: prayer,
-        completedAt: (completedAt ?? DateTime.now()).toUtc(),
-        sourceMissedKey: key,
-      ),
-      ...snapshot.events,
-    ].take(100).toList();
-    final updated = QadaSnapshot(prayers: updatedPrayers, events: events);
-    await _save(updated);
-    completed.add(key);
-    await _preferences.setStringList(_completedMissedKey, completed);
-    return updated;
-  }
-
-  Future<QadaSnapshot> markCompleted(
-    QadaPrayer prayer, {
-    DateTime? completedAt,
-  }) async {
-    final snapshot = load();
-    final current = snapshot.prayers[prayer]!;
-    if (current.remaining == 0) {
-      throw StateError('No remaining prayers for this prayer.');
-    }
-
-    final recorded = _preferences.getStringList(_recordedMissedKey) ?? [];
-    final completedMissed =
-        _preferences.getStringList(_completedMissedKey) ?? [];
-    final todayKey = _missedEntryKey(prayer, DateTime.now());
-    String? sourceKey;
-    if (recorded.contains(todayKey) && !completedMissed.contains(todayKey)) {
-      sourceKey = todayKey;
-    } else {
-      for (final key in recorded.reversed) {
-        if (key.endsWith(':${prayer.name}') &&
-            !completedMissed.contains(key)) {
-          sourceKey = key;
-          break;
+  }) =>
+      _exclusive(() async {
+        final state = _readState();
+        final key = _missedEntryKey(prayer, missedAt ?? DateTime.now());
+        if (!state.recordedMissedKeys.contains(key) ||
+            state.completedMissedKeys.contains(key)) {
+          return state.snapshot;
         }
-      }
-    }
+        final current = state.snapshot.prayers[prayer]!;
+        if (current.remaining == 0) return state.snapshot;
+        final prayers = Map<QadaPrayer, QadaPrayerProgress>.from(state.snapshot.prayers)
+          ..[prayer] = QadaPrayerProgress(
+            total: current.total,
+            completed: current.completed + 1,
+          );
+        final events = [
+          QadaEvent(
+            prayer: prayer,
+            completedAt: (completedAt ?? DateTime.now()).toUtc(),
+            sourceMissedKey: key,
+          ),
+          ...state.snapshot.events,
+        ].take(100).toList();
+        return _writeState(_QadaStoreState(
+          snapshot: QadaSnapshot(prayers: prayers, events: events),
+          recordedMissedKeys: state.recordedMissedKeys,
+          completedMissedKeys: {...state.completedMissedKeys, key},
+        ));
+      });
 
-    final updated = Map<QadaPrayer, QadaPrayerProgress>.from(snapshot.prayers)
-      ..[prayer] = QadaPrayerProgress(
-        total: current.total,
-        completed: current.completed + 1,
-      );
-    final events = [
-      QadaEvent(
-        prayer: prayer,
-        completedAt: (completedAt ?? DateTime.now()).toUtc(),
-        sourceMissedKey: sourceKey,
-      ),
-      ...snapshot.events,
-    ].take(100).toList();
-    final result = QadaSnapshot(prayers: updated, events: events);
-    await _save(result);
-    if (sourceKey != null) {
-      completedMissed.add(sourceKey);
-      await _preferences.setStringList(_completedMissedKey, completedMissed);
-    }
-    return result;
-  }
+  Future<QadaSnapshot> markCompleted(QadaPrayer prayer, {DateTime? completedAt}) =>
+      _exclusive(() async {
+        final state = _readState();
+        final current = state.snapshot.prayers[prayer]!;
+        if (current.remaining == 0) {
+          throw StateError('No remaining prayers for this prayer.');
+        }
+        final todayKey = _missedEntryKey(prayer, DateTime.now());
+        String? sourceKey;
+        if (state.recordedMissedKeys.contains(todayKey) &&
+            !state.completedMissedKeys.contains(todayKey)) {
+          sourceKey = todayKey;
+        } else {
+          for (final key in state.recordedMissedKeys.toList().reversed) {
+            if (key.endsWith(':${prayer.name}') &&
+                !state.completedMissedKeys.contains(key)) {
+              sourceKey = key;
+              break;
+            }
+          }
+        }
+        final prayers = Map<QadaPrayer, QadaPrayerProgress>.from(state.snapshot.prayers)
+          ..[prayer] = QadaPrayerProgress(
+            total: current.total,
+            completed: current.completed + 1,
+          );
+        final events = [
+          QadaEvent(
+            prayer: prayer,
+            completedAt: (completedAt ?? DateTime.now()).toUtc(),
+            sourceMissedKey: sourceKey,
+          ),
+          ...state.snapshot.events,
+        ].take(100).toList();
+        return _writeState(_QadaStoreState(
+          snapshot: QadaSnapshot(prayers: prayers, events: events),
+          recordedMissedKeys: state.recordedMissedKeys,
+          completedMissedKeys: sourceKey == null
+              ? state.completedMissedKeys
+              : {...state.completedMissedKeys, sourceKey},
+        ));
+      });
 
-  Future<QadaSnapshot> undoLast(QadaPrayer prayer) async {
-    final snapshot = load();
-    final index = snapshot.events.indexWhere((event) => event.prayer == prayer);
-    if (index < 0) return snapshot;
-    final current = snapshot.prayers[prayer]!;
-    final updated = Map<QadaPrayer, QadaPrayerProgress>.from(snapshot.prayers)
-      ..[prayer] = QadaPrayerProgress(
-        total: current.total,
-        completed: (current.completed - 1).clamp(0, current.total).toInt(),
-      );
-    final removedEvent = snapshot.events[index];
-    final events = List<QadaEvent>.from(snapshot.events)..removeAt(index);
-    final sourceKey = removedEvent.sourceMissedKey;
-    if (sourceKey != null) {
-      final completedMissed =
-          _preferences.getStringList(_completedMissedKey) ?? [];
-      if (completedMissed.remove(sourceKey)) {
-        await _preferences.setStringList(_completedMissedKey, completedMissed);
-      }
-    }
-    return _save(QadaSnapshot(prayers: updated, events: events));
-  }
-
-  Future<QadaSnapshot> _save(QadaSnapshot snapshot) async {
-    final payload = {
-      'version': 1,
-      'prayers': {
-        for (final prayer in QadaPrayer.values)
-          prayer.name: {'total': snapshot.prayers[prayer]!.total, 'completed': snapshot.prayers[prayer]!.completed},
-      },
-      'events': snapshot.events.map((event) => {
-        'prayer': event.prayer.name,
-        'at': event.completedAt.toUtc().toIso8601String(),
-        if (event.sourceMissedKey != null)
-          'sourceMissedKey': event.sourceMissedKey,
-      }).toList(),
-    };
-    await _preferences.setString(storageKey, jsonEncode(payload));
-    return snapshot;
-  }
-
-  static int _safeCount(dynamic value) {
-    if (value is int) return value.clamp(0, 1000000).toInt();
-    if (value is num && value.isFinite) return value.toInt().clamp(0, 1000000).toInt();
-    return 0;
-  }
+  Future<QadaSnapshot> undoLast(QadaPrayer prayer) => _exclusive(() async {
+        final state = _readState();
+        final snapshot = state.snapshot;
+        final index = snapshot.events.indexWhere((event) => event.prayer == prayer);
+        if (index < 0) return snapshot;
+        final current = snapshot.prayers[prayer]!;
+        if (current.completed == 0) return snapshot;
+        final updated = Map<QadaPrayer, QadaPrayerProgress>.from(snapshot.prayers)
+          ..[prayer] = QadaPrayerProgress(
+            total: current.total,
+            completed: current.completed - 1,
+          );
+        final removedEvent = snapshot.events[index];
+        final events = List<QadaEvent>.from(snapshot.events)..removeAt(index);
+        final completedKeys = {...state.completedMissedKeys};
+        final sourceKey = removedEvent.sourceMissedKey;
+        if (sourceKey != null) completedKeys.remove(sourceKey);
+        return _writeState(_QadaStoreState(
+          snapshot: QadaSnapshot(prayers: updated, events: events),
+          recordedMissedKeys: state.recordedMissedKeys,
+          completedMissedKeys: completedKeys,
+        ));
+      });
 }

@@ -3,8 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/notification_service.dart';
 import '../services/qada_daily_plan.dart';
+import '../services/qada_lifetime_estimate.dart';
 import '../services/qada_prayer_tracker.dart';
 import '../theme/app_theme.dart';
+import '../widgets/qada_lifetime_estimate_dialog.dart';
 
 class QadaPrayerScreen extends StatefulWidget {
   const QadaPrayerScreen({super.key});
@@ -18,6 +20,8 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   QadaDailyPlan _dailyPlan = const QadaDailyPlan();
   QadaSnapshot _snapshot = QadaSnapshot.empty();
   bool _loading = true;
+  bool _loadError = false;
+  bool _dailyPlanLoadError = false;
   bool _saving = false;
   bool _dailyReminderSyncFailed = false;
 
@@ -25,13 +29,45 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   void initState() { super.initState(); _load(); }
 
   Future<void> _load() async {
-    final preferences = await SharedPreferences.getInstance();
-    final tracker = QadaPrayerTracker(preferences);
-    final dailyPlan = QadaDailyPlan.load(preferences);
-    if (!mounted) return;
-    final snapshot = tracker.load();
-    setState(() { _preferences = preferences; _tracker = tracker; _dailyPlan = dailyPlan; _snapshot = snapshot; _loading = false; });
-    await _syncDailyReminder(plan: dailyPlan, snapshot: snapshot);
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final tracker = QadaPrayerTracker(preferences);
+
+      // A corrupt optional plan must not hide otherwise readable prayer balances.
+      // Keep the original plan value untouched and disable plan edits until recovery.
+      QadaDailyPlan dailyPlan = const QadaDailyPlan();
+      var dailyPlanLoadError = false;
+      try {
+        dailyPlan = QadaDailyPlan.load(preferences);
+      } catch (_) {
+        dailyPlanLoadError = true;
+      }
+
+      // Read legacy or consolidated tracker values immediately. The first write
+      // performs migration, so opening this screen never waits on storage rewrites.
+      final snapshot = tracker.load();
+
+      if (!mounted) return;
+      setState(() {
+        _preferences = preferences;
+        _tracker = tracker;
+        _dailyPlan = dailyPlan;
+        _dailyPlanLoadError = dailyPlanLoadError;
+        _snapshot = snapshot;
+        _loading = false;
+        _loadError = false;
+      });
+      if (!dailyPlanLoadError) {
+        await _syncDailyReminder(plan: dailyPlan, snapshot: snapshot);
+      }
+    } catch (_) {
+      // Never replace unreadable user data with an empty balance.
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = true;
+      });
+    }
   }
 
   Future<void> _run(Future<QadaSnapshot> Function() action) async {
@@ -165,6 +201,82 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
     }
   }
 
+  Future<void> _estimateLifetimeBalance() async {
+    QadaLifetimeEstimate? savedEstimate;
+    try {
+      savedEstimate = QadaLifetimeEstimate.load(
+        _preferences!,
+        endDate: DateTime.now(),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تعذّرت قراءة إعدادات التقدير المحفوظة؛ لم يتم تغيير رصيد القضاء.'),
+          ),
+        );
+      }
+      return;
+    }
+    final estimate = await showQadaLifetimeEstimateDialog(
+      context,
+      initialStartDate: savedEstimate?.startDate,
+      initialExcludedDays: savedEstimate?.excludedDays ?? 0,
+    );
+    if (!mounted || estimate == null || _tracker == null || _preferences == null) {
+      return;
+    }
+
+    final balances = estimate.balances;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surfaceDark,
+        title: const Text('تأكيد تحديث أرصدة القضاء'),
+        content: Text(
+          'الفترة المختارة: ${estimate.elapsedDays} يوماً. '
+          'الأيام المستثناة: ${estimate.excludedDays}. '
+          'سيصبح الرصيد المبدئي لكل فرض ${estimate.estimatedPerPrayer} صلاة (حد أعلى يفترض عدم أداء أي فرض خلال الأيام المحتسبة). '
+          'سيُستبدل الرصيد المتبقي الحالي لكل الفروض الخمسة بهذا التقدير، '
+          'مع الاحتفاظ بعدد الصلوات التي سجلت قضاءها وسجل الإنجاز. '
+          'يجب مراجعة وتعديل رصيد كل فرض بحسب ما أديته فعلياً خلال تلك الفترة.',
+          style: const TextStyle(height: 1.6),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('مراجعة لاحقاً'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('اعتماد التقدير'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+
+    setState(() => _saving = true);
+    try {
+      // Save the user's inputs first. If the balance write fails, no qada
+      // balance has been changed and the chosen inputs remain available to retry.
+      await estimate.save(_preferences!);
+      final snapshot = await _tracker!.setRemainingForAll(balances);
+      if (mounted) setState(() => _snapshot = snapshot);
+      await _syncDailyReminder(snapshot: snapshot);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تعذّر تحديث أرصدة القضاء. بقيت إعدادات التقدير محفوظة ويمكن إعادة المحاولة.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   Future<void> _editRemaining(QadaPrayer prayer) async {
     final current = _snapshot.prayers[prayer]!;
     final value = await showDialog<int>(
@@ -187,13 +299,49 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
       appBar: AppBar(title: const Text('قضاء الصلوات')),
       body: _loading
         ? const Center(child: CircularProgressIndicator(color: AppColors.gold))
-        : ListView(
+        : _loadError
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.warning_amber_rounded, color: AppColors.ember, size: 36),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'تعذّرت قراءة بيانات القضاء أو خطته. لم يستبدل أقم رصيدك ببيانات فارغة؛ بيانات التخزين الأصلية ما زالت محفوظة.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColors.ivory, height: 1.6),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _loading = true;
+                            _loadError = false;
+                          });
+                          _load();
+                        },
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('إعادة المحاولة'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : ListView(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
             children: [
               _summaryCard(percent),
               const SizedBox(height: 12),
               _dailyPlanCard(),
               const SizedBox(height: 18),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : _estimateLifetimeBalance,
+                icon: const Icon(Icons.calculate_outlined),
+                label: const Text('حساب الرصيد من تاريخ بداية وجوب الصلاة'),
+              ),
+              const SizedBox(height: 8),
               Text('رصيد القضاء المتبقي منذ بدء وجوب الصلاة', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 6),
               const Text('أدخل الرصيد المتراكم قبل بدء استخدام أقم لكل فرض، بعد طرح ما سبق أن قضيته. عند تسجيل صلاة فائتة، يمكنك اختيار إضافتها إلى رصيد القضاء أو تسجيل الفوات فقط. ويخصم أقم ما أضفته عند تسجيل قضائه. يمكنك تعديل الأعداد والتراجع عن التسجيلات.', style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.6)),
@@ -298,6 +446,20 @@ class _QadaPrayerScreenState extends State<QadaPrayerScreen> {
   }
 
   Widget _dailyPlanCard() {
+    if (_dailyPlanLoadError) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceDark,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.ember.withOpacity(.5)),
+        ),
+        child: const Text(
+          'تعذّرت قراءة إعدادات خطة القضاء المحفوظة. بقي رصيد الصلوات وسجل الإنجاز متاحين، ولم تُستبدل إعدادات الخطة التالفة. أعد المحاولة بعد تحديث التطبيق أو استعادة بياناته.',
+          style: TextStyle(color: AppColors.ember, fontSize: 12, height: 1.6),
+        ),
+      );
+    }
     final completedToday = _dailyPlan.completedToday(_snapshot);
     final remainingToday = _dailyPlan.remainingToday(_snapshot);
     final estimatedDays = _dailyPlan.estimatedDays(_snapshot);

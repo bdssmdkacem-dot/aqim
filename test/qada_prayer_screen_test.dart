@@ -45,6 +45,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('exposes the lifetime qada estimator and opens its guided dialog',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: QadaPrayerScreen()));
+    await tester.pumpAndSettle();
+
+    final estimatorEntry = find.text('حساب الرصيد من تاريخ بداية وجوب الصلاة');
+    await tester.scrollUntilVisible(
+      estimatorEntry,
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(estimatorEntry, findsOneWidget);
+    await tester.tap(estimatorEntry);
+    await tester.pumpAndSettle();
+
+    expect(find.text('تقدير رصيد القضاء مدى الحياة'), findsOneWidget);
+    expect(find.textContaining('اختر بنفسك التاريخ الذي تعتبره بداية وجوب الصلاة'), findsOneWidget);
+    expect(find.text('حساب تقديري'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('records a lifetime outstanding balance and reduces it after qada',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -64,6 +90,8 @@ void main() {
       260,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('تعديل العدد').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('تعديل العدد').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '2');
@@ -114,6 +142,8 @@ void main() {
       260,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('تعديل العدد').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('تعديل العدد').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '6');
@@ -121,6 +151,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
+    expect(find.text('6 متبقية'), findsOneWidget);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 1000));
     await tester.pumpAndSettle();
 
@@ -128,6 +159,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '2');
     await tester.tap(find.widgetWithText(FilledButton, 'حفظ الخطة'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
 
     expect(find.text('هدفك: 2 صلوات قضاء يومياً'), findsOneWidget);
@@ -152,6 +185,8 @@ void main() {
       260,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('تعديل العدد').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('تعديل العدد').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '3');
@@ -170,12 +205,48 @@ void main() {
 
     await tester.tap(find.text('إيقاف مؤقت'));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
     expect(find.text('متوقفة مؤقتاً'), findsOneWidget);
     expect(find.text('الخطة متوقفة مؤقتاً. تقدمك محفوظ ويمكنك استئنافها متى أردت.'), findsOneWidget);
 
     await tester.tap(find.text('استئناف الخطة'));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
     expect(find.text('نشطة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('keeps qada balances accessible when only the daily plan is corrupt',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'aqim_qada_daily_plan_v2':
+          '{"version":2,"targetPerDay":"invalid","enabled":false,'
+          '"paused":false,"reminderEnabled":false,"reminderHour":20,'
+          '"reminderMinute":30}',
+    });
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: QadaPrayerScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('تعذّرت قراءة إعدادات خطة القضاء المحفوظة'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('صلاة الفجر'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('صلاة الفجر'), findsOneWidget);
+    expect(find.text('إعداد خطة مرنة'), findsNothing);
+    expect(
+      (await SharedPreferences.getInstance())
+          .getString('aqim_qada_daily_plan_v2'),
+      contains('"targetPerDay":"invalid"'),
+    );
     expect(tester.takeException(), isNull);
   });
 

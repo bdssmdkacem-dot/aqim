@@ -159,10 +159,10 @@ void main() {
     expect(updated.events.single.completedAt, DateTime.utc(2026, 12, 16, 7));
   });
 
-  test('clamps corrupt completed values to total', () async {
-    await preferences.setString(QadaPrayerTracker.storageKey, '{"prayers":{"fajr":{"total":2,"completed":99}},"events":[]}');
-    expect(tracker.load().prayers[QadaPrayer.fajr]!.completed, 2);
-    expect(tracker.load().prayers[QadaPrayer.fajr]!.remaining, 0);
+  test('rejects corrupt legacy state instead of silently erasing the balance', () async {
+    await preferences.setString(QadaPrayerTracker.storageKey, '{broken');
+    expect(() => tracker.load(), throwsFormatException);
+    expect(preferences.getString(QadaPrayerTracker.storageKey), '{broken');
   });
   test('restores saved balances and history through a fresh tracker instance', () async {
     await tracker.setTotal(QadaPrayer.fajr, 5);
@@ -179,6 +179,115 @@ void main() {
     expect(restored.prayers[QadaPrayer.fajr]!.completed, 1);
     expect(restored.prayers[QadaPrayer.fajr]!.remaining, 4);
     expect(restored.events, hasLength(1));
+  });
+
+  test('updates all five estimated balances atomically and preserves completed history', () async {
+    await tracker.setRemaining(QadaPrayer.fajr, 9);
+    await tracker.markCompleted(
+      QadaPrayer.fajr,
+      completedAt: DateTime.utc(2026, 12, 1),
+    );
+
+    final updated = await tracker.setRemainingForAll({
+      for (final prayer in QadaPrayer.values) prayer: 12,
+    });
+
+    expect(updated.prayers.values.map((item) => item.remaining), everyElement(12));
+    expect(updated.prayers[QadaPrayer.fajr]!.completed, 1);
+    expect(updated.prayers[QadaPrayer.fajr]!.total, 13);
+    expect(updated.events, hasLength(1));
+  });
+
+  test('rejects incomplete or invalid all-prayer balance updates without mutation', () async {
+    await tracker.setRemaining(QadaPrayer.fajr, 4);
+    await expectLater(
+      tracker.setRemainingForAll({QadaPrayer.fajr: 10}),
+      throwsArgumentError,
+    );
+    await expectLater(
+      tracker.setRemainingForAll({
+        for (final prayer in QadaPrayer.values)
+          prayer: prayer == QadaPrayer.isha ? -1 : 10,
+      }),
+      throwsArgumentError,
+    );
+    expect(tracker.load().prayers[QadaPrayer.fajr]!.remaining, 4);
+  });
+
+
+  test('migrates v1 balances and idempotency keys before removing legacy keys', () async {
+    await preferences.setString(
+      QadaPrayerTracker.storageKey,
+      '{"prayers":{"fajr":{"total":8,"completed":2},"dhuhr":{"total":0,"completed":0},"asr":{"total":0,"completed":0},"maghrib":{"total":0,"completed":0},"isha":{"total":0,"completed":0}},"events":[{"prayer":"fajr","at":"2026-12-20T06:00:00.000Z"}]}',
+    );
+    await preferences.setStringList(
+      QadaPrayerTracker.recordedMissedStorageKey,
+      ['2026-12-28:asr'],
+    );
+    await preferences.setStringList(
+      QadaPrayerTracker.completedMissedStorageKey,
+      [],
+    );
+
+    await tracker.migrate();
+    final migrated = tracker.load();
+    expect(migrated.prayers[QadaPrayer.fajr]!.remaining, 6);
+    expect(migrated.events, hasLength(1));
+    expect(preferences.getString(QadaPrayerTracker.storageKeyV2), isNotNull);
+    expect(preferences.getString(QadaPrayerTracker.storageKey), isNull);
+    expect(preferences.getStringList(QadaPrayerTracker.recordedMissedStorageKey), isNull);
+
+    await tracker.recordMissed(
+      QadaPrayer.asr,
+      missedAt: DateTime(2026, 12, 28, 8),
+    );
+    expect(tracker.load().prayers[QadaPrayer.asr]!.total, 0);
+  });
+
+  test('serializes concurrent duplicate missed-prayer writes', () async {
+    final missedAt = DateTime(2026, 12, 28, 8);
+    await Future.wait([
+      tracker.recordMissed(QadaPrayer.fajr, missedAt: missedAt),
+      tracker.recordMissed(QadaPrayer.fajr, missedAt: missedAt),
+      tracker.recordMissed(QadaPrayer.fajr, missedAt: missedAt),
+    ]);
+    expect(tracker.load().prayers[QadaPrayer.fajr]!.total, 1);
+  });
+
+  test('duplicate completion remains blocked after constructing a new tracker', () async {
+    final missedAt = DateTime(2026, 12, 28, 8);
+    await tracker.recordMissed(QadaPrayer.dhuhr, missedAt: missedAt);
+    await tracker.completeRecordedMissed(
+      QadaPrayer.dhuhr,
+      missedAt: missedAt,
+      completedAt: missedAt,
+    );
+    final reopened = QadaPrayerTracker(await SharedPreferences.getInstance());
+    await reopened.completeRecordedMissed(
+      QadaPrayer.dhuhr,
+      missedAt: missedAt,
+      completedAt: missedAt,
+    );
+    expect(reopened.load().prayers[QadaPrayer.dhuhr]!.completed, 1);
+    expect(reopened.load().prayers[QadaPrayer.dhuhr]!.remaining, 0);
+  });
+
+  test('corrupt v2 data throws and is preserved for recovery', () async {
+    const corrupt = '{"version":2,"prayers":';
+    await preferences.setString(QadaPrayerTracker.storageKeyV2, corrupt);
+    expect(() => tracker.load(), throwsFormatException);
+    expect(preferences.getString(QadaPrayerTracker.storageKeyV2), corrupt);
+  });
+
+
+  test('serializes duplicate writes from separate tracker instances', () async {
+    final missedAt = DateTime(2026, 12, 28, 8);
+    final secondTracker = QadaPrayerTracker(preferences);
+    await Future.wait([
+      tracker.recordMissed(QadaPrayer.isha, missedAt: missedAt),
+      secondTracker.recordMissed(QadaPrayer.isha, missedAt: missedAt),
+    ]);
+    expect(tracker.load().prayers[QadaPrayer.isha]!.total, 1);
   });
 
 }

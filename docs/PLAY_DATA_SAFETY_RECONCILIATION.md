@@ -26,6 +26,7 @@ Before release, verify the current implementation and actual network traffic for
 - Google Mobile Ads / AdMob: advertising requests; the Android manifest declares the Google Ads application ID and AD_ID permission.
 - Google UMP: consent information and privacy-options flow used before requesting ads where applicable.
 - Quran content sources: pinned Quran text is prepared during CI; Quran.ws SVG pages are fetched on demand and cached locally. Confirm the runtime URLs and requests from the release build.
+- MP3Quran.net: when the recitation player is used, the app requests reciter/timing metadata from `mp3quran.net` and streams audio from `server*.mp3quran.net`. These requests disclose ordinary connection metadata such as IP address. Confirm all active hosts and requests against the exact release build; review the provider's terms and recording-level rights separately.
 
 Do not describe local-only qada records as transmitted to these services unless an actual code path or network capture proves that.
 

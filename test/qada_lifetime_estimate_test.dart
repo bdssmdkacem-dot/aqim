@@ -154,6 +154,38 @@ void main() {
     expect(preferences.getString(QadaLifetimeEstimate.storageKeyV2), saved);
   });
 
+  test('rejects impossible calendar dates in saved estimate data', () async {
+    const saved = '{"version":2,"startDate":"2026-02-30","excludedDays":0}';
+    SharedPreferences.setMockInitialValues({
+      QadaLifetimeEstimate.storageKeyV2: saved,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      () => QadaLifetimeEstimate.load(
+        preferences,
+        endDate: DateTime(2026, 12, 29),
+      ),
+      throwsFormatException,
+    );
+    expect(preferences.getString(QadaLifetimeEstimate.storageKeyV2), saved);
+  });
+
+  test('rejects saved dates outside the date picker supported range', () async {
+    const saved = '{"version":2,"startDate":"1800-01-01","excludedDays":0}';
+    SharedPreferences.setMockInitialValues({
+      QadaLifetimeEstimate.storageKeyV2: saved,
+    });
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      () => QadaLifetimeEstimate.load(
+        preferences,
+        endDate: DateTime(2026, 12, 29),
+      ),
+      throwsFormatException,
+    );
+    expect(preferences.getString(QadaLifetimeEstimate.storageKeyV2), saved);
+  });
+
   test('rejects malformed versioned estimate data without overwriting it', () async {
     const malformed = '{"version":2,"startDate":';
     SharedPreferences.setMockInitialValues({

@@ -20,6 +20,12 @@ const List<Prayer> _allPrayers = [
 ];
 
 class AppState extends ChangeNotifier {
+  AppState({Future<SharedPreferences> Function()? preferencesLoader})
+      : _preferencesLoader = preferencesLoader ?? SharedPreferences.getInstance;
+
+  final Future<SharedPreferences> Function() _preferencesLoader;
+  bool _initializing = false;
+  String? startupError;
   void notifyAppStateChanged() => notifyListeners();
   bool onboardingComplete = false;
   int currentWeek = 1;
@@ -279,90 +285,107 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> init({bool loadPrayerTimesOnStartup = true}) async {
-    _prefs = await SharedPreferences.getInstance();
-    onboardingComplete = _prefs.getBool('ob_complete') ?? false;
-    currentWeek = _prefs.getInt('week') ?? 1;
-    weekDaysCompleted = _prefs.getInt('week_days_completed') ?? 0;
-    streak = _prefs.getInt('streak') ?? 0;
-    lastOpenDate = _prefs.getString('last_date');
-    cityName = _prefs.getString('city_name');
-    final savedStatus = _prefs.getStringList('today_status');
-    if (savedStatus != null && savedStatus.length == _allPrayers.length) {
-      for (var i = 0; i < _allPrayers.length; i++) {
-        todayStatus[_allPrayers[i]] = PrayerStatus.values.firstWhere(
-            (e) => e.name == savedStatus[i],
-            orElse: () => PrayerStatus.pending);
-      }
-    }
-    final savedHistory = _prefs.getStringList('history');
-    if (savedHistory != null && savedHistory.length == 7)
-      weekHistory = savedHistory.map(int.parse).toList();
-    final savedDaily = _prefs.getStringList('daily_history');
-    if (savedDaily != null) {
-      for (final entry in savedDaily) {
-        final idx = entry.lastIndexOf(':');
-        if (idx == -1) continue;
-        final date = entry.substring(0, idx);
-        final pct = int.tryParse(entry.substring(idx + 1));
-        if (pct != null) dailyHistory[date] = pct;
-      }
-    }
-    final savedDailyPrayers = _prefs.getStringList('daily_prayer_history');
-    if (savedDailyPrayers != null) {
-      for (final entry in savedDailyPrayers) {
-        final sepIdx = entry.indexOf('|');
-        if (sepIdx == -1) continue;
-        final date = entry.substring(0, sepIdx);
-        final statuses = <Prayer, PrayerStatus>{};
-        for (final pair in entry.substring(sepIdx + 1).split(',')) {
-          final kv = pair.split('=');
-          if (kv.length != 2) continue;
-          Prayer? prayer;
-          for (final p in _allPrayers) {
-            if (p.name == kv[0]) {
-              prayer = p;
-              break;
-            }
-          }
-          PrayerStatus? status;
-          for (final s in PrayerStatus.values) {
-            if (s.name == kv[1]) {
-              status = s;
-              break;
-            }
-          }
-          if (prayer != null && status != null) statuses[prayer] = status;
-        }
-        if (statuses.isNotEmpty) dailyPrayerHistory[date] = statuses;
-      }
-    }
-    longestStreak = _prefs.getInt('longest_streak') ?? 0;
-    beforeMinutes = _prefs.getInt('before_minutes') ?? 10;
-    afterMinutes = _prefs.getInt('after_minutes') ?? 20;
-    adhanEnabled = _prefs.getBool('adhan_enabled') ?? true;
-    batteryPromptShown = _prefs.getBool('battery_prompt_shown') ?? false;
-    final savedTally = _prefs.getStringList('miss_tally');
-    if (savedTally != null) {
-      for (final entry in savedTally) {
-        final parts = entry.split(':');
-        if (parts.length != 2) continue;
-        final count = int.tryParse(parts[1]);
-        if (count == null) continue;
-        for (final p in _allPrayers) {
-          if (p.name == parts[0]) {
-            missTally[p] = count;
-            break;
-          }
-        }
-      }
-    }
-    _rolloverIfNewDay();
-    if (realTimes != null) _recomputeUpcoming();
-    ready = true;
-    _startClock();
+    if (_initializing || ready) return;
+    _initializing = true;
+    startupError = null;
     notifyListeners();
-    if (loadPrayerTimesOnStartup) {
-      unawaited(loadPrayerTimes());
+    try {
+      _prefs = await _preferencesLoader().timeout(const Duration(seconds: 15));bool loadPrayerTimesOnStartup = true}) async {
+      _prefs = await SharedPreferences.getInstance();
+      onboardingComplete = _prefs.getBool('ob_complete') ?? false;
+      currentWeek = _prefs.getInt('week') ?? 1;
+      weekDaysCompleted = _prefs.getInt('week_days_completed') ?? 0;
+      streak = _prefs.getInt('streak') ?? 0;
+      lastOpenDate = _prefs.getString('last_date');
+      cityName = _prefs.getString('city_name');
+      final savedStatus = _prefs.getStringList('today_status');
+      if (savedStatus != null && savedStatus.length == _allPrayers.length) {
+        for (var i = 0; i < _allPrayers.length; i++) {
+          todayStatus[_allPrayers[i]] = PrayerStatus.values.firstWhere(
+              (e) => e.name == savedStatus[i],
+              orElse: () => PrayerStatus.pending);
+        }
+      }
+      final savedHistory = _prefs.getStringList('history');
+      if (savedHistory != null && savedHistory.length == 7)
+        weekHistory = savedHistory.map(int.parse).toList();
+      final savedDaily = _prefs.getStringList('daily_history');
+      if (savedDaily != null) {
+        for (final entry in savedDaily) {
+          final idx = entry.lastIndexOf(':');
+          if (idx == -1) continue;
+          final date = entry.substring(0, idx);
+          final pct = int.tryParse(entry.substring(idx + 1));
+          if (pct != null) dailyHistory[date] = pct;
+        }
+      }
+      final savedDailyPrayers = _prefs.getStringList('daily_prayer_history');
+      if (savedDailyPrayers != null) {
+        for (final entry in savedDailyPrayers) {
+          final sepIdx = entry.indexOf('|');
+          if (sepIdx == -1) continue;
+          final date = entry.substring(0, sepIdx);
+          final statuses = <Prayer, PrayerStatus>{};
+          for (final pair in entry.substring(sepIdx + 1).split(',')) {
+            final kv = pair.split('=');
+            if (kv.length != 2) continue;
+            Prayer? prayer;
+            for (final p in _allPrayers) {
+              if (p.name == kv[0]) {
+                prayer = p;
+                break;
+              }
+            }
+            PrayerStatus? status;
+            for (final s in PrayerStatus.values) {
+              if (s.name == kv[1]) {
+                status = s;
+                break;
+              }
+            }
+            if (prayer != null && status != null) statuses[prayer] = status;
+          }
+          if (statuses.isNotEmpty) dailyPrayerHistory[date] = statuses;
+        }
+      }
+      longestStreak = _prefs.getInt('longest_streak') ?? 0;
+      beforeMinutes = _prefs.getInt('before_minutes') ?? 10;
+      afterMinutes = _prefs.getInt('after_minutes') ?? 20;
+      adhanEnabled = _prefs.getBool('adhan_enabled') ?? true;
+      batteryPromptShown = _prefs.getBool('battery_prompt_shown') ?? false;
+      final savedTally = _prefs.getStringList('miss_tally');
+      if (savedTally != null) {
+        for (final entry in savedTally) {
+          final parts = entry.split(':');
+          if (parts.length != 2) continue;
+          final count = int.tryParse(parts[1]);
+          if (count == null) continue;
+          for (final p in _allPrayers) {
+            if (p.name == parts[0]) {
+              missTally[p] = count;
+              break;
+            }
+          }
+        }
+      }
+      _rolloverIfNewDay();
+      if (realTimes != null) _recomputeUpcoming();
+      ready = true;
+      _startClock();
+      notifyListeners();
+      if (loadPrayerTimesOnStartup) {
+        unawaited(loadPrayerTimes());
+      }
+    } catch (error, stackTrace) {
+      // Never leave the root gate spinning forever when local startup fails.
+      // Preserve all stored data and expose an explicit retry to the user.
+      startupError = 'تعذّر تجهيز بيانات أقم. لم نحذف بياناتك؛ أعد المحاولة.';
+      ready = false;
+      debugPrint('Aqim startup initialization failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      notifyListeners();
+    } finally {
+      _initializing = false;
     }
   }
 

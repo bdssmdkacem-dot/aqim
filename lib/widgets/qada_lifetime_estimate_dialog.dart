@@ -64,8 +64,8 @@ Future<QadaLifetimeEstimate?> showQadaLifetimeEstimateDialog(
                       final count = int.tryParse(value?.trim() ?? '');
                       if (count == null || count < 0) return 'أدخل عدداً صحيحاً غير سالب';
                       if (startDate != null) {
-                        final days = DateTime(today.year, today.month, today.day)
-                            .difference(DateTime(startDate!.year, startDate!.month, startDate!.day))
+                        final days = DateTime.utc(today.year, today.month, today.day)
+                            .difference(DateTime.utc(startDate!.year, startDate!.month, startDate!.day))
                             .inDays + 1;
                         if (count > days) return 'لا يمكن أن يتجاوز العدد $days يوماً';
                       }
